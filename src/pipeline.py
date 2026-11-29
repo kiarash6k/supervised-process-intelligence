@@ -16,6 +16,7 @@ from src.models import build_mean_predictor, build_ridge_regressor
 from src.prefixes import PREFIX_LENGTH, REMAINING_TIME, extract_prefixes
 from src.seed import DEFAULT_CONFIG, load_seed, set_seed
 from src.split import save_split_report, split_prefixes
+from src.evaluate import save_evaluation
 
 # the models are fitted on "train" only; these sets are used to measure them
 EVALUATION_SETS = ("validation", "test")
@@ -132,9 +133,10 @@ def run_pipeline(
     results = pd.DataFrame(results)
     output_dir.mkdir(parents=True, exist_ok=True)
     results.to_csv(output_dir / f"results_{name}.csv", index=False)
-    pd.concat(predictions, ignore_index=True).to_csv(
-        output_dir / f"predictions_{name}.csv", index=False
-    )
+    prediction_table = pd.concat(predictions, ignore_index=True)
+    prediction_table.to_csv(output_dir / f"predictions_{name}.csv", index=False)
+    lengths = settings.get("evaluation", {}).get("prefix_lengths", [2, 5, 10])
+    save_evaluation(prediction_table, lengths, output_dir, name)
     return results
 
 
