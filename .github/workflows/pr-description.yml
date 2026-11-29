@@ -1,0 +1,23 @@
+name: pr-description
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+jobs:
+  pr-description:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that "What changed" is filled in
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+
+          body = re.sub(r"<!--.*?-->", "", os.environ.get("BODY", ""), flags=re.S)
+          match = re.search(r"^##\s*What changed[ \t\r]*$(.*?)(?=^##\s|\Z)", body, re.S | re.M)
+          text = match.group(1).strip(" \t\r\n-*") if match else ""
+          if len(text) < 20:
+              sys.exit('Describe your change under "## What changed" (at least 20 characters).')
+          PY
