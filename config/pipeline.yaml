@@ -9,6 +9,10 @@ split:
   validation: 0.15
   test: 0.15
 
+# Document shortest-prefix length
+prefixes:
+  min_length: 1
+
 # Column that names who works on an event, used to count reassignments.
 features:
   reassignment_field: "org:resource"

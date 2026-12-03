@@ -79,3 +79,21 @@ Run the pipeline. The second mount keeps the output files on your computer:
 
     docker run --rm -v "$(pwd)/data:/app/data" -v "$(pwd)/artifacts:/app/artifacts" \
         spi-pipeline python -m src.pipeline config/helpdesk.yaml
+
+### Prefix generation
+
+For a case containing n events, the pipeline generates
+prefixes of lengths k to n − 1, where k is the minimum
+prefix length configured in `config/pipeline.yaml`.
+
+```yaml
+prefixes:
+  min_length: 1
+```
+
+By default, every incomplete, non-empty prefix is retained.
+The complete case is always excluded.
+
+Increasing `min_length` allows predictions to start only
+after a specified number of events has been observed.
+Cases with at most `min_length` events produce no prefixes.

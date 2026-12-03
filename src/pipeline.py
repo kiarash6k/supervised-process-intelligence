@@ -16,29 +16,10 @@ from src.models import build_mean_predictor, build_ridge_regressor
 from src.prefixes import PREFIX_LENGTH, REMAINING_TIME, extract_prefixes
 from src.seed import DEFAULT_CONFIG, load_seed, set_seed
 from src.split import save_split_report, split_prefixes
-from src.evaluate import save_evaluation
+from src.evaluate import save_evaluation, compute_errors
 
 # the models are fitted on "train" only; these sets are used to measure them
 EVALUATION_SETS = ("validation", "test")
-
-
-def compute_errors(actual: np.ndarray, predicted: np.ndarray) -> dict:
-    """
-    Measure how far the predictions are from the true remaining times.
-
-    Args:
-        actual (np.ndarray): The true remaining times.
-        predicted (np.ndarray): The predicted remaining times, same order.
-
-    Returns:
-        dict: The mean absolute error (MAE) and the root mean squared error
-            (RMSE), both in the unit of the input.
-    """
-    errors = np.asarray(predicted) - np.asarray(actual)
-    return {
-        "mae_hours": float(np.mean(np.abs(errors))),
-        "rmse_hours": float(np.sqrt(np.mean(errors**2))),
-    }
 
 
 def run_pipeline(
@@ -77,10 +58,21 @@ def run_pipeline(
     reassignment_field = settings["features"].get("reassignment_field")
     output_dir = Path(output_dir)
 
+    min_length = settings.get("prefixes", {}).get("min_length", 1)
+
     event_log = load_dataset(dataset_config)
-    prefixes = extract_prefixes(event_log)
+    prefixes = extract_prefixes(event_log, min_length=min_length)
     parts, split_report = split_prefixes(event_log, prefixes, **settings["split"])
     save_split_report(split_report, output_dir / f"split_{name}.json")
+
+    # Ensure that every partition contains usable prefixes.
+    for set_name, part in parts.items():
+        if part.empty:
+            raise ValueError(
+                f"No prefixes available in the {set_name} set "
+                f"with min_length={min_length}. "
+                "Check the minimum prefix length and split settings."
+            )
 
     features = {
         set_name: build_feature_table(
