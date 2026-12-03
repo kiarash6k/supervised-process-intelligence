@@ -36,7 +36,7 @@ From the raw log to the errors of the mean baseline and the Ridge model:
 
     python -m src.pipeline config/helpdesk.yaml
 
-It builds the prefixes with their remaining time in hours, splits the cases by start time,
+It builds the prefixes with their remaining time in the chosen units (hours by default or days), splits the cases by start time,
 fits both models on the training cases and prints MAE and RMSE for the validation and test
 sets. It writes these files to `artifacts/` (change the folder with `--output`):
 
@@ -46,17 +46,14 @@ sets. It writes these files to `artifacts/` (change the folder with `--output`):
 
 The split shares, the Ridge `alpha` and the seed are set in `config/pipeline.yaml`.
 The same command also writes three test-set evaluation files:
-- `errors_by_length_<name>.csv`: MAE and RMSE in hours at each exact length in
+- `errors_by_length_<name>.csv`: MAE and RMSE in a chosen time unit at each exact length in
   `evaluation.prefix_lengths` (default 2, 5, 10). Length 2 means exactly two observed
   events. An absent length has count zero and blank metrics.
 - `errors_by_length_<name>.png`: MAE and RMSE by prefix length for both models.
-- `actual_vs_predicted_<name>.png`: actual versus predicted remaining hours for all
+- `actual_vs_predicted_<name>.png`: actual versus predicted remaining time for all
   test prefixes. The dashed diagonal represents exact predictions.
 
 Use `results_<name>.csv` for metrics across all prefix lengths.
-
-Known limitation: training and validation cases that are still running when the next set
-starts are not removed yet (REQ-F15), so the errors are preliminary.
 
 ### Random seed
 
@@ -79,3 +76,41 @@ Run the pipeline. The second mount keeps the output files on your computer:
 
     docker run --rm -v "$(pwd)/data:/app/data" -v "$(pwd)/artifacts:/app/artifacts" \
         spi-pipeline python -m src.pipeline config/helpdesk.yaml
+
+### Prefix generation
+
+For a case containing n events, the pipeline generates
+prefixes of lengths k to n − 1, where k is the minimum
+prefix length configured in `config/pipeline.yaml`.
+
+```yaml
+prefixes:
+  min_length: 1
+```
+
+By default, every incomplete, non-empty prefix is retained.
+The complete case is always excluded.
+
+Increasing `min_length` allows predictions to start only
+after a specified number of events has been observed.
+Cases with at most `min_length` events produce no prefixes.
+
+### Time units
+
+All durations, time-based features, predictions and
+evaluation metrics use a single configurable time unit
+defined in `config/pipeline.yaml`.
+
+```yaml
+time_unit: hours
+```
+
+Supported values are `hours` (default) and `days`.
+
+Hours are used by default because they provide an
+interpretable scale for both short-running and multi-day
+cases while avoiding small fractional values for processes
+lasting less than one day.
+
+The selected unit is explicitly stated in exported tables
+and plot labels.

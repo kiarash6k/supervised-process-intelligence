@@ -16,29 +16,10 @@ from src.models import build_mean_predictor, build_ridge_regressor
 from src.prefixes import PREFIX_LENGTH, REMAINING_TIME, extract_prefixes
 from src.seed import DEFAULT_CONFIG, load_seed, set_seed
 from src.split import save_split_report, split_prefixes
-from src.evaluate import save_evaluation
+from src.evaluate import save_evaluation, compute_errors
 
 # the models are fitted on "train" only; these sets are used to measure them
 EVALUATION_SETS = ("validation", "test")
-
-
-def compute_errors(actual: np.ndarray, predicted: np.ndarray) -> dict:
-    """
-    Measure how far the predictions are from the true remaining times.
-
-    Args:
-        actual (np.ndarray): The true remaining times.
-        predicted (np.ndarray): The predicted remaining times, same order.
-
-    Returns:
-        dict: The mean absolute error (MAE) and the root mean squared error
-            (RMSE), both in the unit of the input.
-    """
-    errors = np.asarray(predicted) - np.asarray(actual)
-    return {
-        "mae_hours": float(np.mean(np.abs(errors))),
-        "rmse_hours": float(np.sqrt(np.mean(errors**2))),
-    }
 
 
 def run_pipeline(
@@ -50,7 +31,7 @@ def run_pipeline(
     Train the baseline and the Ridge model and evaluate them.
 
     The steps are: load the log, build the prefixes with their remaining time in
-    hours, split the cases by start time, build the features, fit both models on
+    the configured unit, split the cases by start time, build the features, fit both models on
     the training prefixes, and predict the validation and test prefixes.
     A negative prediction is replaced by 0, because a remaining time cannot be
     negative.
@@ -77,16 +58,28 @@ def run_pipeline(
     reassignment_field = settings["features"].get("reassignment_field")
     output_dir = Path(output_dir)
 
+    time_unit = settings.get("time_unit", "hours")
+    min_length = settings.get("prefixes", {}).get("min_length", 1)
+
     event_log = load_dataset(dataset_config)
-    prefixes = extract_prefixes(event_log)
+    prefixes = extract_prefixes(event_log, min_length=min_length, time_unit=time_unit)
     parts, split_report = split_prefixes(event_log, prefixes, **settings["split"])
     save_split_report(split_report, output_dir / f"split_{name}.json")
+
+    # Ensure that every partition contains usable prefixes.
+    for set_name, part in parts.items():
+        if part.empty:
+            raise ValueError(
+                f"No prefixes available in the {set_name} set "
+                f"with min_length={min_length}. "
+                "Check the minimum prefix length and split settings."
+            )
 
     features = {
         set_name: build_feature_table(
             part,
             static_attributes=static_attributes,
-            time_unit="hours",
+            time_unit=time_unit,
             reassignment_field=reassignment_field,
         )
         for set_name, part in parts.items()
@@ -113,7 +106,7 @@ def run_pipeline(
                     "model": model_name,
                     "set": set_name,
                     "prefixes": len(actual),
-                    **compute_errors(actual, predicted),
+                    **compute_errors(actual, predicted, time_unit=time_unit),
                 }
             )
             predictions.append(
@@ -124,8 +117,8 @@ def run_pipeline(
                         "case_id": parts[set_name][CASE_ID].to_numpy(),
                         "prefix_length": parts[set_name][PREFIX_LENGTH].to_numpy(),
                         "last_activity": features[set_name]["last_activity"].to_numpy(),
-                        "actual_hours": actual,
-                        "predicted_hours": predicted,
+                        f"actual_{time_unit}": actual,
+                        f"predicted_{time_unit}": predicted,
                     }
                 )
             )
@@ -136,7 +129,7 @@ def run_pipeline(
     prediction_table = pd.concat(predictions, ignore_index=True)
     prediction_table.to_csv(output_dir / f"predictions_{name}.csv", index=False)
     lengths = settings.get("evaluation", {}).get("prefix_lengths", [2, 5, 10])
-    save_evaluation(prediction_table, lengths, output_dir, name)
+    save_evaluation(prediction_table, lengths, output_dir, name, time_unit=time_unit)
     return results
 
 

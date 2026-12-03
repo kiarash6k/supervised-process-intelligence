@@ -39,7 +39,7 @@ def test_compute_statistics_counts(small_log):
 
 
 def test_compute_statistics_case_durations(small_log):
-    durations = compute_statistics(small_log)["case_duration_days"]
+    durations = compute_statistics(small_log, time_unit="days")["case_duration_days"]
 
     assert durations["mean"] == pytest.approx(2.0)  # (2 + 4 + 0) / 3
     assert durations["median"] == pytest.approx(2.0)
@@ -79,5 +79,5 @@ def test_helpdesk_statistics():
     assert stats["events"] == 21348
     assert stats["activities"] == 14
     assert stats["variants"] > 1
-    durations = stats["case_duration_days"]
+    durations = stats["case_duration_hours"]
     assert 0 <= durations["median"] <= durations["max"]

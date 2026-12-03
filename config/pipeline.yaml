@@ -3,11 +3,18 @@
 # data and configuration always give the same metrics.
 seed: 42
 
+# Configurable time unit
+time_unit: hours
+
 # Shares of the cases, ordered by start time (oldest cases are used for training).
 split:
   train: 0.70
   validation: 0.15
   test: 0.15
+
+# Document shortest-prefix length
+prefixes:
+  min_length: 1
 
 # Column that names who works on an event, used to count reassignments.
 features:

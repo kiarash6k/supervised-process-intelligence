@@ -2,6 +2,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import yaml
+from pathlib import Path
+
 from src.pipeline import compute_errors, run_pipeline
 
 SYNTHETIC_CONFIG = "tests/data/synthetic.yaml"
@@ -49,3 +52,15 @@ def test_pipeline_gives_the_same_results_twice(tmp_path):
     second = run_pipeline(SYNTHETIC_CONFIG, output_dir=tmp_path / "second")
 
     pd.testing.assert_frame_equal(first, second)
+
+@pytest.mark.parametrize("min_length", [3, 4])
+def test_pipeline_rejects_empty_prefix_sets(tmp_path, min_length):
+    settings = yaml.safe_load(Path("config/pipeline.yaml").read_text())
+
+    settings["prefixes"]["min_length"] = min_length
+
+    settings_path = tmp_path / "pipeline.yaml"
+    settings_path.write_text(yaml.safe_dump(settings))
+
+    with pytest.raises(ValueError, match="No prefixes available"):
+        run_pipeline(SYNTHETIC_CONFIG, settings_path=settings_path, output_dir=tmp_path)

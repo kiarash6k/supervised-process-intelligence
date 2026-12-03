@@ -7,6 +7,8 @@ from math import cos, pi, sin
 
 import numpy as np
 import pandas as pd
+
+from src.time_units import seconds_per_unit
 from sklearn.compose import ColumnTransformer
 from sklearn.feature_extraction import DictVectorizer
 from sklearn.impute import SimpleImputer
@@ -44,11 +46,7 @@ def extract_prefix_features(events: list[dict],*, static_attributes: list[str], 
     if not events:
         raise ValueError("Cannot extract features from an empty prefix.")
 
-    seconds_per_unit = {"hours": 3600, "days": 86400}
-    if time_unit not in seconds_per_unit:
-        raise ValueError("time_unit must be 'hours' or 'days'.")
-    divisor = seconds_per_unit[time_unit]
-
+    divisor = seconds_per_unit(time_unit)
     first = events[0]
     last = events[-1]
     timestamp = last[TIMESTAMP]
