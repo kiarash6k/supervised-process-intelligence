@@ -97,3 +97,23 @@ The complete case is always excluded.
 Increasing `min_length` allows predictions to start only
 after a specified number of events has been observed.
 Cases with at most `min_length` events produce no prefixes.
+
+### Time units
+
+All durations, time-based features, predictions and
+evaluation metrics use a single configurable time unit
+defined in `config/pipeline.yaml`.
+
+```yaml
+time_unit: hours
+```
+
+Supported values are `hours` (default) and `days`.
+
+Hours are used by default because they provide an
+interpretable scale for both short-running and multi-day
+cases while avoiding small fractional values for processes
+lasting less than one day.
+
+The selected unit is explicitly stated in exported tables
+and plot labels.

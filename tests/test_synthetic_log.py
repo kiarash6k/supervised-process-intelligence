@@ -50,7 +50,7 @@ def test_static_attribute_is_constant_within_each_case(synthetic_log):
 
 
 def test_synthetic_log_statistics(synthetic_log):
-    stats = compute_statistics(synthetic_log)
+    stats = compute_statistics(synthetic_log, time_unit="days")
 
     assert stats["cases"] == 4
     assert stats["events"] == 13

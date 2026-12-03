@@ -3,6 +3,9 @@
 # data and configuration always give the same metrics.
 seed: 42
 
+# Configurable time unit
+time_unit: hours
+
 # Shares of the cases, ordered by start time (oldest cases are used for training).
 split:
   train: 0.70

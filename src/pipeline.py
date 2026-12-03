@@ -31,7 +31,7 @@ def run_pipeline(
     Train the baseline and the Ridge model and evaluate them.
 
     The steps are: load the log, build the prefixes with their remaining time in
-    hours, split the cases by start time, build the features, fit both models on
+    the configured unit, split the cases by start time, build the features, fit both models on
     the training prefixes, and predict the validation and test prefixes.
     A negative prediction is replaced by 0, because a remaining time cannot be
     negative.
@@ -58,10 +58,11 @@ def run_pipeline(
     reassignment_field = settings["features"].get("reassignment_field")
     output_dir = Path(output_dir)
 
+    time_unit = settings.get("time_unit", "hours")
     min_length = settings.get("prefixes", {}).get("min_length", 1)
 
     event_log = load_dataset(dataset_config)
-    prefixes = extract_prefixes(event_log, min_length=min_length)
+    prefixes = extract_prefixes(event_log, min_length=min_length, time_unit=time_unit)
     parts, split_report = split_prefixes(event_log, prefixes, **settings["split"])
     save_split_report(split_report, output_dir / f"split_{name}.json")
 
@@ -78,7 +79,7 @@ def run_pipeline(
         set_name: build_feature_table(
             part,
             static_attributes=static_attributes,
-            time_unit="hours",
+            time_unit=time_unit,
             reassignment_field=reassignment_field,
         )
         for set_name, part in parts.items()
@@ -105,7 +106,7 @@ def run_pipeline(
                     "model": model_name,
                     "set": set_name,
                     "prefixes": len(actual),
-                    **compute_errors(actual, predicted),
+                    **compute_errors(actual, predicted, time_unit=time_unit),
                 }
             )
             predictions.append(
@@ -116,8 +117,8 @@ def run_pipeline(
                         "case_id": parts[set_name][CASE_ID].to_numpy(),
                         "prefix_length": parts[set_name][PREFIX_LENGTH].to_numpy(),
                         "last_activity": features[set_name]["last_activity"].to_numpy(),
-                        "actual_hours": actual,
-                        "predicted_hours": predicted,
+                        f"actual_{time_unit}": actual,
+                        f"predicted_{time_unit}": predicted,
                     }
                 )
             )
@@ -128,7 +129,7 @@ def run_pipeline(
     prediction_table = pd.concat(predictions, ignore_index=True)
     prediction_table.to_csv(output_dir / f"predictions_{name}.csv", index=False)
     lengths = settings.get("evaluation", {}).get("prefix_lengths", [2, 5, 10])
-    save_evaluation(prediction_table, lengths, output_dir, name)
+    save_evaluation(prediction_table, lengths, output_dir, name, time_unit=time_unit)
     return results
 
 
