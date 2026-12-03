@@ -25,6 +25,11 @@ Run the tests (some of them read `data/help-desk-log.csv`):
 
     python -m pytest
 
+Check the code style with Ruff. The same check runs on every pull request, and a
+pull request with style errors cannot be merged:
+
+    ruff check .
+
 Compute the descriptive statistics of a log (case, event, activity and variant counts
 and the case duration). The result is printed and saved to `artifacts/statistics_<name>.json`:
 

@@ -3,9 +3,9 @@ Prefixes
 """
 import pandas as pd
 
+from src.data_loading import CASE_ID, TIMESTAMP
 from src.time_units import seconds_per_unit
 
-from src.data_loading import CASE_ID, TIMESTAMP
 REMAINING_TIME = "remaining_time"
 EVENTS = "events" # THERE is no
 PREFIX_LENGTH = "prefix_length"

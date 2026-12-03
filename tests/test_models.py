@@ -2,12 +2,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data_loading import CASE_ID
+from src.data_loading import CASE_ID, load_config
+from src.features import build_feature_table
 from src.models import build_mean_predictor, build_ridge_regressor
 from src.prefixes import REMAINING_TIME, extract_prefixes
 from src.split import split_prefixes
-from src.features import build_feature_table
-from src.data_loading import load_config
 
 
 def test_mean_predictor_weights_each_prefix_equally():

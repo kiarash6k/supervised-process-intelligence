@@ -7,6 +7,7 @@ import pytest
 from src.data_loading import (
     ACTIVITY,
     CASE_ID,
+    RESOURCE,
     TIMESTAMP,
     EventLogError,
     load_config,
@@ -15,7 +16,7 @@ from src.data_loading import (
     parse_timestamps,
     sort_events,
     standardize_columns,
-    validate_event_log, RESOURCE,
+    validate_event_log,
 )
 
 CONFIG = {
