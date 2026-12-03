@@ -20,7 +20,7 @@ def extract_prefixes(data: pd.DataFrame, useDay=False)-> pd.DataFrame:
     """
     prefixes = pd.DataFrame()
     for case_id, group in data.groupby(CASE_ID):
-        group = group.sort_values(by=TIMESTAMP)
+        group = group.sort_values(by=TIMESTAMP, kind="stable")
         for i in range(1, len(group)):
             group_cut = group.iloc[:i]
             processed_group_cut = group_cut.copy()
