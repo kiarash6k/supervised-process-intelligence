@@ -31,8 +31,24 @@ def test_pipeline_runs_from_the_raw_log_to_the_results(tmp_path):
         "split_synthetic.json",
         "predictions_synthetic.csv",
         "results_synthetic.csv",
+        "signed_error_by_length_synthetic.csv",
+        "signed_error_by_activity_synthetic.csv",
     ):
         assert (tmp_path / file_name).exists()
+
+
+def test_pipeline_signed_error_matches_the_predictions(tmp_path):
+    run_pipeline(SYNTHETIC_CONFIG, output_dir=tmp_path)
+    predictions = pd.read_csv(tmp_path / "predictions_synthetic.csv")
+    table = pd.read_csv(tmp_path / "signed_error_by_length_synthetic.csv")
+
+    # the baseline always predicts 48, so its signed error is 48 minus the actual time
+    test = predictions[(predictions["model"] == "mean_baseline") & (predictions["set"] == "test")]
+    baseline = table[table["model"] == "mean_baseline"]
+    assert baseline["prefixes"].sum() == len(test)
+    expected = (48.0 - test["actual_hours"]).mean()
+    weighted = (baseline["prefixes"] * baseline["mean_signed_error_hours"]).sum() / len(test)
+    assert weighted == pytest.approx(expected)
 
 
 def test_pipeline_predictions(tmp_path):
