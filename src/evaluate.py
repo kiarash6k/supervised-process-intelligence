@@ -4,9 +4,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from matplotlib.figure import Figure
 
 from src.time_units import seconds_per_unit
-from matplotlib.figure import Figure
 
 
 def compute_errors(actual: np.ndarray, predicted: np.ndarray, *, time_unit: str = "hours") -> dict:

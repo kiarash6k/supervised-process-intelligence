@@ -1,9 +1,9 @@
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
-
 import yaml
-from pathlib import Path
 
 from src.pipeline import compute_errors, run_pipeline
 

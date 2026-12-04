@@ -1,6 +1,8 @@
 import pytest
+
 from src.data_loading import CASE_ID
 from src.prefixes import PREFIX_LENGTH, REMAINING_TIME, extract_prefixes
+
 
 def test_default_prefix_lengths(synthetic_log):
     """Test that the default prefix length is working"""
