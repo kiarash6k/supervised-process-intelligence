@@ -177,3 +177,25 @@ def test_feature_rows_remain_aligned_with_targets():
     assert list(zip(aligned["last_activity"], aligned[REMAINING_TIME])) == [
         ("Register", 72), ("Check", 48)
     ]
+
+@pytest.mark.parametrize(
+    "resources, expected",
+    [
+        (["Anna", "Ben", "Ben"], 1),
+        (["Anna", "Ben", "Clara", "Anna"], 3),
+        (["Anna", None, "Ben"], 1),
+        (["Anna", None, "Anna"], 0),
+        (["Anna", "Anna", "Anna"], 0),
+        ([None, None, None], 0),
+    ],
+)
+def test_reassignment_count(resources, expected):
+    events = [event(resource=resource) for resource in resources]
+
+    features = extract_prefix_features(
+        events,
+        static_attributes=[],
+        reassignment_field="resource",
+    )
+
+    assert features["reassignment_count"] == expected
