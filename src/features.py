@@ -2,10 +2,10 @@
 Features
 """
 
+import json
 from collections import Counter
 from math import cos, pi, sin
 from pathlib import Path
-import json
 
 import numpy as np
 import pandas as pd
