@@ -12,7 +12,11 @@ import pandas as pd
 
 from src.data_loading import CASE_ID, load_config, load_dataset
 from src.evaluate import compute_errors, save_evaluation, save_signed_errors
-from src.features import build_feature_table
+from src.features import (
+    build_feature_table,
+    save_feature_table,
+    load_feature_table,
+)
 from src.models import build_mean_predictor, build_ridge_regressor
 from src.prefixes import PREFIX_LENGTH, REMAINING_TIME, extract_prefixes
 from src.seed import DEFAULT_CONFIG, load_seed, set_seed
@@ -28,18 +32,24 @@ def run_pipeline(
     output_dir: str | Path = "artifacts",
 ) -> pd.DataFrame:
     """
-    Train the baseline and the Ridge model and evaluate them.
+    Train the baseline and Ridge models and evaluate their predictions.
 
-    The steps are: load the log, build the prefixes with their remaining time in
-    the configured unit, split the cases by start time, build the features, fit both models on
-    the training prefixes, and predict the validation and test prefixes.
-    A negative prediction is replaced by 0, because a remaining time cannot be
-    negative.
+    Load the event log, extract prefixes with their remaining time in the
+    configured unit and split the cases by start time into training,
+    validation and test sets.
 
-    Three files are written to the output folder, where <name> is the name of
-    the dataset: split_<name>.json (which case is in which set),
-    predictions_<name>.csv (one row per model and prefix) and
-    results_<name>.csv (the errors per model and set).
+    Build and save the raw feature tables for each partition, including
+    case identifiers, prefix lengths and remaining times. Reload the saved
+    tables and separate the input features from the targets.
+
+    Fit both models on the reloaded training data. All imputers, encoders
+    and scalers are fitted exclusively on the training features and reused
+    unchanged for validation and test predictions. Negative predictions
+    are clipped to zero because remaining time cannot be negative.
+
+    Save the split report, feature tables, predictions, evaluation metrics
+    and diagnostic plots to the output folder. Output file names include
+    the dataset name.
 
     Args:
         dataset_config (str or Path): The configuration of the dataset (YAML).
@@ -47,8 +57,11 @@ def run_pipeline(
         output_dir (str or Path): The folder for the output files.
 
     Returns:
-        pd.DataFrame: The errors, one row per model and set.
-    """
+        pd.DataFrame: The evaluation metrics, one row per model and set.
+
+    Raises:
+        ValueError: If any partition contains no usable prefixes.
+"""
     dataset = load_config(dataset_config)
     settings = load_config(settings_path)
     set_seed(load_seed(settings_path))
@@ -75,14 +88,31 @@ def run_pipeline(
                 "Check the minimum prefix length and split settings."
             )
 
-    features = {
-        set_name: build_feature_table(
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    tables = {}
+
+    for set_name, part in parts.items():
+        features = build_feature_table(
             part,
             static_attributes=static_attributes,
             time_unit=time_unit,
             reassignment_field=reassignment_field,
         )
-        for set_name, part in parts.items()
+
+        path = output_dir / f"features_{name}_{set_name}.csv"
+
+        save_feature_table(features, part, path)
+        tables[set_name] = load_feature_table(path)
+
+    X = {
+        set_name: table.drop(columns=[CASE_ID, REMAINING_TIME])
+        for set_name, table in tables.items()
+    }
+
+    y = {
+        set_name: table[REMAINING_TIME]
+        for set_name, table in tables.items()
     }
 
     models = {
@@ -97,10 +127,10 @@ def run_pipeline(
     results = []
     predictions = []
     for model_name, model in models.items():
-        model.fit(features["train"], parts["train"][REMAINING_TIME])
+        model.fit(X["train"], y["train"])
         for set_name in EVALUATION_SETS:
-            actual = parts[set_name][REMAINING_TIME].to_numpy(dtype=float)
-            predicted = np.clip(model.predict(features[set_name]), 0, None)
+            actual = y[set_name].to_numpy(dtype=float)
+            predicted = np.clip(model.predict(X[set_name]), 0, None)
             results.append(
                 {
                     "model": model_name,
@@ -114,9 +144,9 @@ def run_pipeline(
                     {
                         "model": model_name,
                         "set": set_name,
-                        "case_id": parts[set_name][CASE_ID].to_numpy(),
-                        "prefix_length": parts[set_name][PREFIX_LENGTH].to_numpy(),
-                        "last_activity": features[set_name]["last_activity"].to_numpy(),
+                        "case_id": tables[set_name][CASE_ID].to_numpy(),
+                        "prefix_length": tables[set_name][PREFIX_LENGTH].to_numpy(),
+                        "last_activity": tables[set_name]["last_activity"].to_numpy(),
                         f"actual_{time_unit}": actual,
                         f"predicted_{time_unit}": predicted,
                     }
@@ -124,7 +154,6 @@ def run_pipeline(
             )
 
     results = pd.DataFrame(results)
-    output_dir.mkdir(parents=True, exist_ok=True)
     results.to_csv(output_dir / f"results_{name}.csv", index=False)
     prediction_table = pd.concat(predictions, ignore_index=True)
     prediction_table.to_csv(output_dir / f"predictions_{name}.csv", index=False)

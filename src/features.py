@@ -2,8 +2,10 @@
 Features
 """
 
+import json
 from collections import Counter
 from math import cos, pi, sin
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -170,3 +172,45 @@ def build_preprocessor(*, categorical_attributes=(), numeric_attributes=(), incl
         ("category", categorical_pipe, categorical),
         ("count", count_pipe, "activity_counts"),
     ])
+
+def save_feature_table(features: pd.DataFrame, prefixes: pd.DataFrame, path: Path) -> None:
+    """
+    Save raw prefix features with case identifiers and remaining times.
+
+    Args:
+        features: Raw features produced by build_feature_table.
+        prefixes: Corresponding prefixes with case identifiers and targets.
+        path: Destination CSV file.
+
+    Raises:
+        ValueError: If features and prefixes have different indices.
+    """
+    if not features.index.equals(prefixes.index):
+        raise ValueError("Features and prefixes must have identical indices.")
+    
+    table = features.copy()
+    table[CASE_ID] = prefixes[CASE_ID]
+    table[REMAINING_TIME] = prefixes[REMAINING_TIME]
+
+    # Serialize activity count
+    table["activity_counts"] = table["activity_counts"].map(json.dumps)
+
+    table.to_csv(path, index=False)
+
+def load_feature_table(path: Path) -> pd.DataFrame:
+    """
+    Load raw prefix features from a CSV file.
+
+    Args:
+        path: Path to the saved feature table.
+
+    Returns:
+        pd.DataFrame: Prefix features with restored activity counts,
+            case identifiers and remaining times.
+    """
+
+    return pd.read_csv(path, 
+                       converters={"activity_counts": json.loads},
+                       dtype={CASE_ID: str, "last_activity": str},
+                       keep_default_na=False,
+                       na_values="")
