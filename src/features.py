@@ -7,8 +7,6 @@ from math import cos, pi, sin
 
 import numpy as np
 import pandas as pd
-
-from src.time_units import seconds_per_unit
 from sklearn.compose import ColumnTransformer
 from sklearn.feature_extraction import DictVectorizer
 from sklearn.impute import SimpleImputer
@@ -17,6 +15,7 @@ from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardSc
 
 from src.data_loading import ACTIVITY, CASE_ID, TIMESTAMP
 from src.prefixes import EVENTS, REMAINING_TIME
+from src.time_units import seconds_per_unit
 
 
 def extract_prefix_features(events: list[dict],*, static_attributes: list[str], time_unit: str = "hours", reassignment_field: str | None = None) -> dict:

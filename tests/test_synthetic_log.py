@@ -14,7 +14,7 @@ split by case start time has one obvious answer:
 import pandas as pd
 import pytest
 
-from src.data_loading import ACTIVITY, CASE_ID, TIMESTAMP, RESOURCE
+from src.data_loading import ACTIVITY, CASE_ID, RESOURCE, TIMESTAMP
 from src.explore import compute_statistics
 
 

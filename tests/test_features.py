@@ -4,7 +4,11 @@ import pytest
 from scipy.sparse import issparse
 
 from src.data_loading import ACTIVITY, CASE_ID, TIMESTAMP
-from src.features import build_feature_table, build_preprocessor, extract_prefix_features
+from src.features import (
+    build_feature_table,
+    build_preprocessor,
+    extract_prefix_features,
+)
 from src.prefixes import EVENTS, REMAINING_TIME, extract_prefixes
 
 
