@@ -16,6 +16,24 @@ M. Polato, 4TU.ResearchData, 2017, DOI 10.4121/uuid:0c60edf1-6f83-4e75-9367-4c63
 Original file name `finale.csv`. MD5: `a91d74377c55be5cbdfda05dae69db30`.
 4,580 cases, 21,348 events, 14 activities. The code never modifies the raw file.
 
+**Rabobank** (`data/Detail_Incident_Activity.csv`): "BPI Challenge 2014: Activity log for incidents",
+B. van Dongen, 4TU.ResearchData, 2014, DOI 10.4121/uuid:86977bac-f874-49cf-8337-80f26bf5d2ef
+(incident activity log of Rabobank Group ICT). This log is not in the repository (39 MB).
+Download `Detail_Incident_Activity.csv` from the DOI page (https://doi.org/10.4121/uuid:86977bac-f874-49cf-8337-80f26bf5d2ef),
+put it into `data/` without changing it and check the MD5: `afecd95a464271b97c745f361d3516af`.
+46,616 cases, 466,737 events, 39 activities (the same numbers as in the requirements
+document). Use the configuration `config/rabobank.yaml` instead of `config/helpdesk.yaml`:
+
+    python -m src.explore config/rabobank.yaml
+    python -m src.pipeline config/rabobank.yaml
+
+The file has no resource column, so the column "Assignment Group" (the team) is used as the
+resource. The pipeline takes about one minute and 2.5 GB of memory on a laptop.
+The git ignore file keeps the raw log out of the repository.
+
+A new log needs only a new configuration file. If a CSV file uses another separator than
+",", set it with `csv_separator` (the Rabobank file uses ";").
+
 
 ## Usage
 
