@@ -40,12 +40,14 @@ def load_config(path: str | Path) -> dict:
     return config
 
 
-def load_event_log(path: str | Path) -> pd.DataFrame:
+def load_event_log(path: str | Path, separator: str = ",") -> pd.DataFrame:
     """
     Load an event log from a CSV or XES file.
 
     Args:
         path (str or Path): The path to the event log file (.csv, .xes or .xes.gz).
+        separator (str): The column separator of a CSV file, for example ";".
+            It is ignored for XES files.
 
     Returns:
         pd.DataFrame: The loaded event log.
@@ -56,7 +58,7 @@ def load_event_log(path: str | Path) -> pd.DataFrame:
     name = Path(path).name.lower()
 
     if name.endswith(".csv"):
-        event_log = pd.read_csv(path)
+        event_log = pd.read_csv(path, sep=separator)
     elif name.endswith((".xes", ".xes.gz")):
         event_log = pm4py.read_xes(str(path))
     else:
@@ -215,7 +217,7 @@ def load_dataset(config_path: str | Path) -> pd.DataFrame:
     """
     config = load_config(config_path)
 
-    event_log = load_event_log(config["path"])
+    event_log = load_event_log(config["path"], config.get("csv_separator", ","))
     validate_event_log(event_log, config)
 
     event_log = standardize_columns(event_log, config)

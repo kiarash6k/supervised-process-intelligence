@@ -11,3 +11,6 @@ __pycache__/
 *.out
 *.gantt
 .DS_Store
+
+# Raw Rabobank log (39 MB, download see README)
+data/Detail_Incident_Activity.csv

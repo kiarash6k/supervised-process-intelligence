@@ -3,6 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pm4py
 import pytest
+import yaml
 
 from src.data_loading import (
     ACTIVITY,
@@ -311,3 +312,49 @@ def test_helpdesk_log_can_be_loaded_and_normalized():
         lambda times: times.is_monotonic_increasing
     ).all()
 
+
+
+def test_load_event_log_with_a_separator(tmp_path):
+    path = tmp_path / "log.csv"
+    path.write_text("case;act;time\nc1;A;2020-01-01 10:00:00\n")
+
+    event_log = load_event_log(path, ";")
+
+    assert list(event_log.columns) == ["case", "act", "time"]
+    assert len(event_log) == 1
+
+
+def test_rabobank_config_loads_a_file_in_the_rabobank_format(tmp_path):
+    # the rows are out of time order on purpose, like in the real file
+    log = tmp_path / "Detail_Incident_Activity.csv"
+    log.write_text(
+        "Incident ID;DateStamp;IncidentActivity_Number;IncidentActivity_Type;"
+        "Assignment Group;KM number;Interaction ID\n"
+        "IM1;04-11-2013 13:41:30;003;Closed;TEAM2;KM1;SD1\n"
+        "IM1;07-01-2013 08:17:17;001;Open;TEAM1;KM1;SD1\n"
+        "IM2;02-02-2013 09:00:00;004;Open;TEAM3;KM2;SD2\n"
+    )
+    config = load_config("config/rabobank.yaml")
+    config["path"] = str(log)
+    config_path = tmp_path / "rabobank.yaml"
+    config_path.write_text(yaml.safe_dump(config))
+
+    events = load_dataset(config_path)
+
+    assert list(events[CASE_ID]) == ["IM1", "IM1", "IM2"]
+    assert list(events[ACTIVITY]) == ["Open", "Closed", "Open"]
+    assert list(events[RESOURCE]) == ["TEAM1", "TEAM2", "TEAM3"]
+    # day first: 07-01-2013 is the 7th of January, not the 1st of July
+    assert events[TIMESTAMP].iloc[0] == pd.Timestamp("2013-01-07 08:17:17")
+
+
+@pytest.mark.skipif(
+    not Path("data/Detail_Incident_Activity.csv").exists(),
+    reason="the Rabobank log is not in the repository, see the README",
+)
+def test_rabobank_log_has_the_counts_of_the_requirements_document():
+    events = load_dataset("config/rabobank.yaml")
+
+    assert events[CASE_ID].nunique() == 46_616
+    assert len(events) == 466_737
+    assert events[ACTIVITY].nunique() == 39
