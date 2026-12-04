@@ -48,10 +48,16 @@ pull request with style errors cannot be merged:
 
     ruff check .
 
-Compute the descriptive statistics of a log (case, event, activity and variant counts
-and the case duration). The result is printed and saved to `artifacts/statistics_<name>.json`:
+Compute the descriptive statistics of a log: the numbers of cases, events, activities and
+variants, and the mean, median and maximum case duration (the time between the first and the
+last event of a case). The result is printed and saved to `artifacts/statistics_<name>.json`.
+The durations use the time unit of `config/pipeline.yaml` (hours by default) and the file
+states it in `time_unit`. Run it for each log:
 
     python -m src.explore config/helpdesk.yaml
+    python -m src.explore config/rabobank.yaml
+
+The second command needs the Rabobank log in `data/` (see the Data section).
 
 ### Run the pipeline
 
