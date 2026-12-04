@@ -1,0 +1,22 @@
+name: docker
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build --no-cache -t spi-pipeline .
+      - name: Run the tests in the image
+        run: docker run --rm -v "$PWD/data:/app/data" spi-pipeline
+      - name: Run the pipeline in the image
+        run: |
+          mkdir -p artifacts
+          docker run --rm -v "$PWD/data:/app/data" -v "$PWD/artifacts:/app/artifacts" \
+            spi-pipeline python -m src.pipeline config/helpdesk.yaml
+      - name: Check that the pipeline saved its results
+        run: test -s artifacts/results_helpdesk.csv
