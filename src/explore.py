@@ -4,11 +4,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.time_units import seconds_per_unit
-
 from src.data_loading import ACTIVITY, CASE_ID, TIMESTAMP, load_config, load_dataset
-
 from src.seed import DEFAULT_CONFIG
+from src.time_units import seconds_per_unit
 
 
 def compute_statistics(event_log: pd.DataFrame, *, time_unit: str = "hours") -> dict:
@@ -34,7 +32,7 @@ def compute_statistics(event_log: pd.DataFrame, *, time_unit: str = "hours") -> 
 
     return {
         "cases": int(event_log[CASE_ID].nunique()),
-        "events": int(len(event_log)),
+        "events": len(event_log),
         "activities": int(event_log[ACTIVITY].nunique()),
         "variants": int(variants.nunique()),
         f"case_duration_{time_unit}": {
