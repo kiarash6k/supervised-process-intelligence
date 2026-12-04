@@ -68,13 +68,17 @@ sets. It writes these files to `artifacts/` (change the folder with `--output`):
 - `split_<name>.json`: which case is in which set
 
 The split shares, the Ridge `alpha` and the seed are set in `config/pipeline.yaml`.
-The same command also writes three test-set evaluation files:
+The same command also writes these test-set evaluation files:
 - `errors_by_length_<name>.csv`: MAE and RMSE in a chosen time unit at each exact length in
   `evaluation.prefix_lengths` (default 2, 5, 10). Length 2 means exactly two observed
   events. An absent length has count zero and blank metrics.
 - `errors_by_length_<name>.png`: MAE and RMSE by prefix length for both models.
 - `actual_vs_predicted_<name>.png`: actual versus predicted remaining time for all
   test prefixes. The dashed diagonal represents exact predictions.
+- `signed_error_by_length_<name>.csv`: the mean signed error (predicted minus actual remaining
+  time) of the test prefixes for each model and each prefix length, with the number of prefixes.
+  A positive value means the model predicts too much time, a negative value too little.
+- `signed_error_by_activity_<name>.csv`: the same table for each last activity of the prefix.
 
 Use `results_<name>.csv` for metrics across all prefix lengths.
 

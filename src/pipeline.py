@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from src.data_loading import CASE_ID, load_config, load_dataset
-from src.evaluate import compute_errors, save_evaluation
+from src.evaluate import compute_errors, save_evaluation, save_signed_errors
 from src.features import build_feature_table
 from src.models import build_mean_predictor, build_ridge_regressor
 from src.prefixes import PREFIX_LENGTH, REMAINING_TIME, extract_prefixes
@@ -130,6 +130,7 @@ def run_pipeline(
     prediction_table.to_csv(output_dir / f"predictions_{name}.csv", index=False)
     lengths = settings.get("evaluation", {}).get("prefix_lengths", [2, 5, 10])
     save_evaluation(prediction_table, lengths, output_dir, name, time_unit=time_unit)
+    save_signed_errors(prediction_table, output_dir, name, time_unit=time_unit)
     return results
 
 
