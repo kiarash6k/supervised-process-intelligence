@@ -20,10 +20,11 @@ def compute_statistics(event_log: pd.DataFrame, *, time_unit: str = "hours") -> 
     Args:
         event_log (pd.DataFrame): A normalized event log (see load_dataset),
             sorted by case and time.
+        time_unit (str): The unit of the case durations, "hours" (default) or "days".
 
     Returns:
-        dict: The number of cases, events, activities and variants, and the mean,
-            median and maximum case duration in the selected unit.
+        dict: The number of cases, events, activities and variants, the time unit,
+            and the mean, median and maximum case duration in that unit.
     """
     cases = event_log.groupby(CASE_ID)
     variants = cases[ACTIVITY].apply(tuple)
@@ -35,6 +36,7 @@ def compute_statistics(event_log: pd.DataFrame, *, time_unit: str = "hours") -> 
         "events": len(event_log),
         "activities": int(event_log[ACTIVITY].nunique()),
         "variants": int(variants.nunique()),
+        "time_unit": time_unit,
         f"case_duration_{time_unit}": {
             "mean": float(durations.mean()),
             "median": float(durations.median()),
