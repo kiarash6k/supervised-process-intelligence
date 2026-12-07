@@ -15,3 +15,14 @@ static_attributes: [customer, product, responsible_section, support_section]
 
 # Not used on purpose: "Variant", "Variant index" (they describe the complete
 # case, including events that happen later, and would leak the future).
+
+hyperparameters:
+  ridge:
+    alpha: 100.0
+
+  random_forest:
+    n_estimators: 100
+    max_depth: 10
+    min_samples_split: 2
+    min_samples_leaf: 10
+    max_features: 0.5

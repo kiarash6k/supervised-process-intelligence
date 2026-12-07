@@ -162,6 +162,10 @@ def run_pipeline(
         for set_name, table in tables.items()
     }
 
+    hyperparameters = dataset.get("hyperparameters", {})
+    ridge_params = {**settings["ridge"], **hyperparameters.get("ridge", {})}
+    forest_params = {**settings["random_forest"], **hyperparameters.get("random_forest", {})}
+
     preprocessing = {
         "categorical_attributes": static_attributes,
         "include_reassignment": reassignment_field is not None,
@@ -169,8 +173,8 @@ def run_pipeline(
 
     models = {
         "mean_baseline": build_mean_predictor(),
-        "ridge": build_ridge_regressor(**settings["ridge"], **preprocessing),
-        "random_forest": build_random_forest_regressor(**settings["random_forest"], 
+        "ridge": build_ridge_regressor(**ridge_params, **preprocessing),
+        "random_forest": build_random_forest_regressor(**forest_params, 
                                                        **preprocessing,
                                                        random_state=seed,
                                                        )

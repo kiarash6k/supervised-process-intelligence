@@ -160,7 +160,17 @@ def test_pipeline_uses_loaded_features(tmp_path, monkeypatch):
     np.testing.assert_allclose(predictions["predicted_hours"], 17.0)
 
 
-def test_pipeline_passes_yaml_parameters(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "overrides, expected_alpha, expected_depth",
+    [
+        ({}, 7.5, 3),
+        ({"ridge": {"alpha": 0.5}}, 0.5, 3),
+        ({"random_forest": {"max_depth": 2}}, 7.5, 2),
+    ],
+)
+def test_pipeline_passes_yaml_parameters(
+    tmp_path, monkeypatch, overrides, expected_alpha, expected_depth
+):
     settings = yaml.safe_load(Path("config/pipeline.yaml").read_text())
     settings["seed"] = 73
     settings["ridge"]["alpha"] = 7.5
@@ -173,6 +183,12 @@ def test_pipeline_passes_yaml_parameters(tmp_path, monkeypatch):
     )
     path = tmp_path / "pipeline.yaml"
     path.write_text(yaml.safe_dump(settings))
+
+    dataset = yaml.safe_load(Path(SYNTHETIC_CONFIG).read_text())
+    if overrides:
+        dataset["hyperparameters"] = overrides
+    dataset_path = tmp_path / "synthetic.yaml"
+    dataset_path.write_text(yaml.safe_dump(dataset))
 
     received = {}
     build_ridge = pipeline.build_ridge_regressor
@@ -189,11 +205,12 @@ def test_pipeline_passes_yaml_parameters(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "build_ridge_regressor", track_ridge)
     monkeypatch.setattr(pipeline, "build_random_forest_regressor", track_forest)
 
-    run_pipeline(SYNTHETIC_CONFIG, settings_path=path, output_dir=tmp_path)
+    run_pipeline(dataset_path, settings_path=path, output_dir=tmp_path)
 
-    assert received["ridge"]["alpha"] == 7.5
+    assert received["ridge"]["alpha"] == expected_alpha
     assert received["random_forest"]["random_state"] == 73
-    for key, value in settings["random_forest"].items():
+    expected_forest = {**settings["random_forest"], "max_depth": expected_depth}
+    for key, value in expected_forest.items():
         assert received["random_forest"][key] == value
 
 
