@@ -2,8 +2,10 @@
 Features
 """
 
+import json
 from collections import Counter
 from math import cos, pi, sin
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -15,6 +17,7 @@ from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardSc
 
 from src.data_loading import ACTIVITY, CASE_ID, TIMESTAMP
 from src.prefixes import EVENTS, REMAINING_TIME
+from src.time_units import seconds_per_unit
 
 
 def extract_prefix_features(events: list[dict],*, static_attributes: list[str], time_unit: str = "hours", reassignment_field: str | None = None) -> dict:
@@ -44,11 +47,7 @@ def extract_prefix_features(events: list[dict],*, static_attributes: list[str], 
     if not events:
         raise ValueError("Cannot extract features from an empty prefix.")
 
-    seconds_per_unit = {"hours": 3600, "days": 86400}
-    if time_unit not in seconds_per_unit:
-        raise ValueError("time_unit must be 'hours' or 'days'.")
-    divisor = seconds_per_unit[time_unit]
-
+    divisor = seconds_per_unit(time_unit)
     first = events[0]
     last = events[-1]
     timestamp = last[TIMESTAMP]
@@ -173,3 +172,45 @@ def build_preprocessor(*, categorical_attributes=(), numeric_attributes=(), incl
         ("category", categorical_pipe, categorical),
         ("count", count_pipe, "activity_counts"),
     ])
+
+def save_feature_table(features: pd.DataFrame, prefixes: pd.DataFrame, path: Path) -> None:
+    """
+    Save raw prefix features with case identifiers and remaining times.
+
+    Args:
+        features: Raw features produced by build_feature_table.
+        prefixes: Corresponding prefixes with case identifiers and targets.
+        path: Destination CSV file.
+
+    Raises:
+        ValueError: If features and prefixes have different indices.
+    """
+    if not features.index.equals(prefixes.index):
+        raise ValueError("Features and prefixes must have identical indices.")
+    
+    table = features.copy()
+    table[CASE_ID] = prefixes[CASE_ID]
+    table[REMAINING_TIME] = prefixes[REMAINING_TIME]
+
+    # Serialize activity count
+    table["activity_counts"] = table["activity_counts"].map(json.dumps)
+
+    table.to_csv(path, index=False)
+
+def load_feature_table(path: Path) -> pd.DataFrame:
+    """
+    Load raw prefix features from a CSV file.
+
+    Args:
+        path: Path to the saved feature table.
+
+    Returns:
+        pd.DataFrame: Prefix features with restored activity counts,
+            case identifiers and remaining times.
+    """
+
+    return pd.read_csv(path, 
+                       converters={"activity_counts": json.loads},
+                       dtype={CASE_ID: str, "last_activity": str},
+                       keep_default_na=False,
+                       na_values="")

@@ -4,7 +4,13 @@ import pytest
 from scipy.sparse import issparse
 
 from src.data_loading import ACTIVITY, CASE_ID, TIMESTAMP
-from src.features import build_feature_table, build_preprocessor, extract_prefix_features
+from src.features import (
+    build_feature_table,
+    build_preprocessor,
+    extract_prefix_features,
+    load_feature_table,
+    save_feature_table,
+)
 from src.prefixes import EVENTS, REMAINING_TIME, extract_prefixes
 
 
@@ -173,3 +179,106 @@ def test_feature_rows_remain_aligned_with_targets():
     assert list(zip(aligned["last_activity"], aligned[REMAINING_TIME])) == [
         ("Register", 72), ("Check", 48)
     ]
+
+@pytest.mark.parametrize(
+    "resources, expected",
+    [
+        (["Anna", "Ben", "Ben"], 1),
+        (["Anna", "Ben", "Clara", "Anna"], 3),
+        (["Anna", None, "Ben"], 1),
+        (["Anna", None, "Anna"], 0),
+        (["Anna", "Anna", "Anna"], 0),
+        ([None, None, None], 0),
+    ],
+)
+def test_reassignment_count(resources, expected):
+    events = [event(resource=resource) for resource in resources]
+
+    features = extract_prefix_features(
+        events,
+        static_attributes=[],
+        reassignment_field="resource",
+    )
+
+    assert features["reassignment_count"] == expected
+
+def test_feature_table_round_trip(tmp_path):
+    prefixes = pd.DataFrame(
+        {
+            CASE_ID: ["001", "002"],
+            EVENTS: [
+                [event("Register"), event("Review")],
+                [event("NA")],
+            ],
+            REMAINING_TIME: [7.5, 12.0],
+        },
+        index=[5, 9],
+    )
+
+    features = build_feature_table(prefixes, static_attributes=[])
+
+    expected = pd.concat([features, prefixes[[CASE_ID, REMAINING_TIME]]], axis=1)
+
+    path = tmp_path / "features.csv"
+
+    save_feature_table(features, prefixes, path)
+    loaded = load_feature_table(path)
+
+    pd.testing.assert_frame_equal(loaded,expected.reset_index(drop=True))
+
+def test_saved_features_use_training_preprocessor(tmp_path):
+    def reload(name, raw):
+        path = tmp_path / f"{name}.csv"
+        labels = pd.DataFrame({
+            CASE_ID: [f"{name}-{i}" for i in raw.index],
+            REMAINING_TIME: 5.0,
+        })
+
+        save_feature_table(raw, labels, path)
+
+        return load_feature_table(path).drop(columns=[CASE_ID, REMAINING_TIME])
+
+    train = reload(
+        "train",
+        raw_table([event()], [event(), event("Check")]),
+    )
+    validation = reload(
+        "validation",
+        raw_table([event("Approve")] * 3),
+    )
+    test = reload(
+        "test",
+        raw_table([event("Reject")] * 4),
+    )
+    new = raw_table([event("Escalate")] * 5)
+
+    prep = build_preprocessor().fit(train)
+
+    before = encoded_table(prep, train)
+    column = "numeric__prefix_length"
+
+    np.testing.assert_allclose(before[column], [-1, 1])
+
+    for raw, expected in [(validation, 3), (test, 5), (new, 7)]:
+        result = encoded_table(prep, raw)
+
+        assert result.columns.equals(before.columns)
+        assert result.loc[0, column] == pytest.approx(expected)
+        assert (result.filter(regex="^(category|count)__") == 0).all().all()
+
+    pd.testing.assert_frame_equal(encoded_table(prep, train), before)
+
+def test_save_feature_table_rejects_misaligned_indices(tmp_path):
+    prefixes = pd.DataFrame(
+        {
+            CASE_ID: ["A", "B"],
+            EVENTS: [[event()], [event("Check")]],
+            REMAINING_TIME: [10.0, 5.0],
+        },
+        index=[5, 9],
+    )
+
+    features = build_feature_table(prefixes, static_attributes=[]).reset_index(drop=True)
+
+    with pytest.raises(ValueError, match="identical indices"):
+        save_feature_table(features, prefixes, tmp_path / "features.csv")

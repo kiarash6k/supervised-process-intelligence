@@ -5,11 +5,11 @@ from pathlib import Path
 import pandas as pd
 
 from src.data_loading import ACTIVITY, CASE_ID, TIMESTAMP, load_config, load_dataset
+from src.seed import DEFAULT_CONFIG
+from src.time_units import seconds_per_unit
 
-SECONDS_PER_DAY = 86400
 
-
-def compute_statistics(event_log: pd.DataFrame) -> dict:
+def compute_statistics(event_log: pd.DataFrame, *, time_unit: str = "hours") -> dict:
     """
     Compute descriptive statistics of a normalized event log.
 
@@ -20,22 +20,24 @@ def compute_statistics(event_log: pd.DataFrame) -> dict:
     Args:
         event_log (pd.DataFrame): A normalized event log (see load_dataset),
             sorted by case and time.
+        time_unit (str): The unit of the case durations, "hours" (default) or "days".
 
     Returns:
-        dict: The number of cases, events, activities and variants, and the mean,
-            median and maximum case duration in days.
+        dict: The number of cases, events, activities and variants, the time unit,
+            and the mean, median and maximum case duration in that unit.
     """
     cases = event_log.groupby(CASE_ID)
     variants = cases[ACTIVITY].apply(tuple)
-    durations = cases[TIMESTAMP].agg(lambda times: times.max() - times.min())
-    durations = durations.dt.total_seconds() / SECONDS_PER_DAY
+    durations = cases[TIMESTAMP].max() - cases[TIMESTAMP].min()
+    durations = durations.dt.total_seconds() / seconds_per_unit(time_unit)
 
     return {
         "cases": int(event_log[CASE_ID].nunique()),
-        "events": int(len(event_log)),
+        "events": len(event_log),
         "activities": int(event_log[ACTIVITY].nunique()),
         "variants": int(variants.nunique()),
-        "case_duration_days": {
+        "time_unit": time_unit,
+        f"case_duration_{time_unit}": {
             "mean": float(durations.mean()),
             "median": float(durations.median()),
             "max": float(durations.max()),
@@ -61,12 +63,14 @@ def main() -> None:
         "--output",
         help="where to save the statistics (default: artifacts/statistics_<name>.json)",
     )
+    parser.add_argument("--settings", default=DEFAULT_CONFIG, help="pipeline settings YAML")
     args = parser.parse_args()
 
     config = load_config(args.config)
     output = args.output or f"artifacts/statistics_{config['name']}.json"
 
-    statistics = compute_statistics(load_dataset(args.config))
+    unit = load_config(args.settings).get("time_unit", "hours")
+    statistics = compute_statistics(load_dataset(args.config), time_unit=unit)
     save_statistics(statistics, output)
     print(json.dumps(statistics, indent=2))
     print(f"Saved to {output}")
