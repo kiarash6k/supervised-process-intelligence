@@ -5,7 +5,11 @@ import pandas as pd
 import pytest
 import yaml
 
+from src import pipeline
+from src.data_loading import CASE_ID
+from src.features import load_feature_table
 from src.pipeline import compute_errors, run_pipeline
+from src.prefixes import PREFIX_LENGTH, REMAINING_TIME
 
 SYNTHETIC_CONFIG = "tests/data/synthetic.yaml"
 
@@ -33,8 +37,33 @@ def test_pipeline_runs_from_the_raw_log_to_the_results(tmp_path):
         "results_synthetic.csv",
         "signed_error_by_length_synthetic.csv",
         "signed_error_by_activity_synthetic.csv",
+        "features_synthetic_train.csv",
+        "features_synthetic_validation.csv",
+        "features_synthetic_test.csv",
     ):
         assert (tmp_path / file_name).exists()
+
+    expected = {
+        "train": ({"c1", "c2"}, 4),
+        "validation": ({"c3"}, 3),
+        "test": ({"c4"}, 2),
+    }
+
+    for set_name, (case_ids, count) in expected.items():
+        table = load_feature_table(tmp_path / f"features_synthetic_{set_name}.csv")
+
+        assert set(table[CASE_ID]) == case_ids
+        assert len(table) == count
+
+        assert {
+            CASE_ID,
+            PREFIX_LENGTH,
+            REMAINING_TIME,
+            "last_activity",
+            "activity_counts",
+            "elapsed_time",
+            "customer",
+        }.issubset(table.columns)
 
 
 def test_pipeline_signed_error_matches_the_predictions(tmp_path):
@@ -80,3 +109,20 @@ def test_pipeline_rejects_empty_prefix_sets(tmp_path, min_length):
 
     with pytest.raises(ValueError, match="No prefixes available"):
         run_pipeline(SYNTHETIC_CONFIG, settings_path=settings_path, output_dir=tmp_path)
+
+def test_pipeline_uses_loaded_features(tmp_path, monkeypatch):
+    def load_modified(path):
+        table = load_feature_table(path)
+
+        if path.name == "features_synthetic_train.csv":
+            table[REMAINING_TIME] = 17.0
+
+        return table
+
+    monkeypatch.setattr(pipeline, "load_feature_table", load_modified)
+
+    run_pipeline(SYNTHETIC_CONFIG, output_dir=tmp_path)
+
+    predictions = pd.read_csv(tmp_path / "predictions_synthetic.csv")
+
+    np.testing.assert_allclose(predictions["predicted_hours"], 17.0)
