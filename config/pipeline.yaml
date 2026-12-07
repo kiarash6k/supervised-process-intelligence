@@ -47,4 +47,3 @@ grid_search:
     max_depth: [5, 10, 20]
     min_samples_leaf: [5, 10]
     max_features: [0.5, 1.0, "sqrt"]
-

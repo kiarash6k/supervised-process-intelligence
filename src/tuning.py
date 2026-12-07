@@ -143,7 +143,6 @@ def search_hyperparameters(model_builder: Callable[..., Pipeline],
     return best_params, pd.DataFrame(results)
 
 
-
 def run_search(dataset_config: str | Path,
                settings_path: str | Path = DEFAULT_CONFIG,
                output_dir: str | Path = "artifacts",
