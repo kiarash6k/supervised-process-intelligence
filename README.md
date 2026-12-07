@@ -65,13 +65,30 @@ From the raw log to the errors of the mean baseline and the Ridge model:
 
     python -m src.pipeline config/helpdesk.yaml
 
-It builds the prefixes with their remaining time in the chosen units (hours by default or days), splits the cases by start time,
-fits both models on the training cases and prints MAE and RMSE for the validation and test
-sets. It writes these files to `artifacts/` (change the folder with `--output`):
+It builds the prefixes with their remaining time in the chosen units
+(hours by default or days), splits the cases by start time and saves
+the raw feature tables for each partition. The pipeline then reloads
+these tables, fits both models on the training data and prints MAE and
+RMSE for the validation and test sets.
+
+It writes these files to `artifacts/` (change the folder with `--output`):
 
 - `results_<name>.csv`: the errors per model and set
 - `predictions_<name>.csv`: the true and predicted remaining time of every prefix
 - `split_<name>.json`: which case is in which set
+- `features_<name>_train.csv`: raw training features and remaining times
+- `features_<name>_validation.csv`: raw validation features and remaining times
+- `features_<name>_test.csv`: raw test features and remaining times
+
+Each row in a feature table represents one prefix and contains its case
+identifier, prefix length, extracted features and remaining time.
+Activity counts are stored as JSON dictionaries and restored when
+the tables are loaded.
+
+All imputers, encoders and scalers are fitted exclusively on the
+reloaded training features. The fitted preprocessing steps are reused
+unchanged for validation, test and new data. Case identifiers and
+remaining times are excluded from the model input.
 
 The split shares, the Ridge `alpha` and the seed are set in `config/pipeline.yaml`.
 The same command also writes these test-set evaluation files:
