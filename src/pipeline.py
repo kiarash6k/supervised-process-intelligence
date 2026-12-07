@@ -25,6 +25,7 @@ from src.models import (
 from src.prefixes import PREFIX_LENGTH, REMAINING_TIME, extract_prefixes
 from src.seed import DEFAULT_CONFIG, load_seed, set_seed
 from src.split import save_split_report, split_prefixes
+from src.tuning import run_search
 
 # the models are fitted on "train" only; these sets are used to measure them
 EVALUATION_SETS = ("validation", "test")
@@ -225,12 +226,35 @@ def main() -> None:
     parser.add_argument(
         "--output", default="artifacts", help="folder for the output files"
     )
+    parser.add_argument(
+        "--tune", action="store_true", help="run hyperparameter search on the validation set"
+    )
     args = parser.parse_args()
+
+    if args.tune:
+        prepare_feature_tables(
+            args.config,
+            args.settings,
+            args.output,
+            partitions=("train", "validation"),
+        )
+
+        best_params, _ = run_search(
+            args.config,
+            args.settings,
+            args.output,
+        )
+
+        print("Selected hyperparameters:")
+        for model_name, params in best_params.items():
+            print(f"{model_name}: {params}")
+
+        print(f"Saved to {args.output}/")
+        return
 
     results = run_pipeline(args.config, args.settings, args.output)
     print(results.to_string(index=False, float_format=lambda value: f"{value:.1f}"))
     print(f"Saved to {args.output}/")
-
 
 if __name__ == "__main__":
     main()
