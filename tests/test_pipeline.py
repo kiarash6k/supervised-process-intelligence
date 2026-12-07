@@ -5,12 +5,11 @@ import pandas as pd
 import pytest
 import yaml
 
-from src.pipeline import compute_errors, run_pipeline
+from src import pipeline
 from src.data_loading import CASE_ID
 from src.features import load_feature_table
+from src.pipeline import compute_errors, run_pipeline
 from src.prefixes import PREFIX_LENGTH, REMAINING_TIME
-
-import src.pipeline as pipeline
 
 SYNTHETIC_CONFIG = "tests/data/synthetic.yaml"
 
