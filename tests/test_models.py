@@ -4,7 +4,11 @@ import pytest
 
 from src.data_loading import CASE_ID, load_config
 from src.features import build_feature_table
-from src.models import build_mean_predictor, build_random_forest_regressor, build_ridge_regressor
+from src.models import (
+    build_mean_predictor,
+    build_random_forest_regressor,
+    build_ridge_regressor,
+)
 from src.prefixes import REMAINING_TIME, extract_prefixes
 from src.split import split_prefixes
 
@@ -96,8 +100,8 @@ def test_random_forest_predicts_on_held_out_prefixes(forest_params, forest_data)
 
 def test_random_forest_uses_configured_parameters(forest_params):
     # Non-default values catch parameters silently ignored by the builder.
-    for overrides in ({}, dict(n_estimators=7, max_depth=3, min_samples_split=5,
-                               min_samples_leaf=2, max_features="sqrt", random_state=19)):
+    for overrides in ({}, {"n_estimators": 7, "max_depth": 3, "min_samples_split": 5,
+                               "min_samples_leaf": 2, "max_features": "sqrt", "random_state": 19}):
         params = {**forest_params, **overrides}
         model = build_random_forest_regressor(**params)
         actual = model.named_steps["regressor"].get_params()
