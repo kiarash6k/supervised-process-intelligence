@@ -1,10 +1,10 @@
 # copied almost completely from pdoc docs, specifically https://github.com/mitmproxy/pdoc/blob/main/.github/workflows/docs.yml
 name: website
-# build the documentation whenever there are new commits on main
+# build the documentation whenever there are new commits on master
 on:
   push:
     branches:
-      - main
+      - 74-build-pdoc-and-upload-it-to-github-pages-automatically # try to see if it builds
     # Alternative: only build for tags.
     # tags:
     #   - '*'
@@ -25,10 +25,9 @@ jobs:
         with:
           python-version: '3.12'
 
-      # ADJUST THIS: install all dependencies (including pdoc)
-      - run: pip install -e .
+      - run: pip install pdoc # try only installing pdoc
       # ADJUST THIS: build your documentation into docs/.
-      - run: pdoc -o docs/ ...
+      - run: pdoc -o docs/ ./src
       - uses: actions/upload-pages-artifact@v4
         with:
           path: docs/
