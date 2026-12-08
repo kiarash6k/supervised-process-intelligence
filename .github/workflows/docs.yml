@@ -25,9 +25,9 @@ jobs:
         with:
           python-version: '3.12'
 
-      - run: pip install pdoc # try only installing pdoc
-      # ADJUST THIS: build your documentation into docs/.
-      - run: pdoc -o docs/ ./src
+      - run: pip install -r requirements.txt
+      # Build docs from the importable package modules in src/.
+      - run: PYTHONPATH=. pdoc -o docs/ src
       - uses: actions/upload-pages-artifact@v4
         with:
           path: docs/
