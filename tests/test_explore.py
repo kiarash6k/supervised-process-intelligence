@@ -39,7 +39,7 @@ def test_compute_statistics_counts(small_log):
 
 
 def test_compute_statistics_case_durations(small_log):
-    durations = compute_statistics(small_log)["case_duration_days"]
+    durations = compute_statistics(small_log, time_unit="days")["case_duration_days"]
 
     assert durations["mean"] == pytest.approx(2.0)  # (2 + 4 + 0) / 3
     assert durations["median"] == pytest.approx(2.0)
@@ -79,5 +79,30 @@ def test_helpdesk_statistics():
     assert stats["events"] == 21348
     assert stats["activities"] == 14
     assert stats["variants"] > 1
-    durations = stats["case_duration_days"]
+    durations = stats["case_duration_hours"]
+    assert 0 <= durations["median"] <= durations["max"]
+
+
+def test_durations_are_in_hours_by_default_and_the_unit_is_stated(small_log):
+    stats = compute_statistics(small_log)
+
+    assert stats["time_unit"] == "hours"
+    assert stats["case_duration_hours"]["mean"] == pytest.approx(48.0)  # (48 + 96 + 0) / 3
+    assert stats["case_duration_hours"]["max"] == pytest.approx(96.0)
+    assert "case_duration_days" not in stats
+    assert compute_statistics(small_log, time_unit="days")["time_unit"] == "days"
+
+
+RABOBANK_LOG = Path("data/Detail_Incident_Activity.csv")
+
+
+@pytest.mark.skipif(not RABOBANK_LOG.exists(), reason="Rabobank log is not downloaded, see the README")
+def test_rabobank_statistics():
+    stats = compute_statistics(load_dataset("config/rabobank.yaml"))
+
+    assert stats["cases"] == 46_616
+    assert stats["events"] == 466_737
+    assert stats["activities"] == 39
+    assert stats["variants"] > 1
+    durations = stats["case_duration_hours"]
     assert 0 <= durations["median"] <= durations["max"]

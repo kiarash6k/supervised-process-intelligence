@@ -24,7 +24,7 @@ def load_seed(path: str | Path = DEFAULT_CONFIG) -> int:
     """
     seed = (load_config(path) or {}).get("seed")
     if not isinstance(seed, int) or isinstance(seed, bool):
-        raise ValueError(f"{path} must contain an integer 'seed'.")
+        raise ValueError(f"{path} must contain an integer 'seed'.")  # noqa: TRY004
     return seed
 
 
