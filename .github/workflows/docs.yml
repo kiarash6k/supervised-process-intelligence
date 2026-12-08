@@ -5,11 +5,7 @@ on:
   push:
     branches:
       - 74-build-pdoc-and-upload-it-to-github-pages-automatically # try to see if it builds
-    # Alternative: only build for tags.
-    # tags:
-    #   - '*'
 
-# security: restrict permissions for CI jobs.
 permissions:
   contents: read
 
@@ -33,7 +29,6 @@ jobs:
           path: docs/
 
   # Deploy the artifact to GitHub pages.
-  # This is a separate job so that only actions/deploy-pages has the necessary permissions.
   deploy:
     needs: build
     runs-on: ubuntu-latest
