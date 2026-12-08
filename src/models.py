@@ -17,24 +17,6 @@ def build_mean_predictor() -> DummyRegressor:
             arithmetic mean of those targets for every input row.
     """
     return DummyRegressor(strategy="mean")
-def build_mean_per_last_activity_predictor() -> Pipeline:
-    """
-    Build the mean remaining-time baseline per last activity (REQ-F26).
-
-    Returns:
-        DummyRegressor: An unfitted regressor. Fit it with one row per training
-            prefix and its remaining time as the target. It then predicts the
-            arithmetic mean of those targets for every input row.
-    """
-    preprocess = build_preprocessor(
-        scale_numeric=True,
-    )
-
-    return Pipeline([
-        ("preprocess", preprocess),
-        ("regressor", ),
-    ])
-    return DummyRegressor(strategy="mean")
 def build_ridge_regressor(*, alpha: float, categorical_attributes=(), numeric_attributes=(), include_reassignment: bool = False) -> Pipeline:
     """
     Build a Ridge pipeline for raw prefix feature tables.
