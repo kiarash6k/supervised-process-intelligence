@@ -4,7 +4,7 @@ name: website
 on:
   push:
     branches:
-      - 74-build-pdoc-and-upload-it-to-github-pages-automatically # try to see if it builds
+      - master # try to see if it builds
 
 permissions:
   contents: read
