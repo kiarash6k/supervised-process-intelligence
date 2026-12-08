@@ -110,7 +110,8 @@ Use `results_<name>.csv` for metrics across all prefix lengths.
 All randomness uses the seed in `config/pipeline.yaml` (`seed: 42`). Read it with
 `src.seed.load_seed()` and apply it with `src.seed.set_seed(seed)` at the start of a run.
 
-
+## Documentation
+Automatically generated documentation could be found at https://kiarash6k.github.io/supervised-process-intelligence/src/evaluate.html#save_evaluation 
 ## Docker
 
 Build the image:
