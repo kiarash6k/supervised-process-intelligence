@@ -164,3 +164,31 @@ lasting less than one day.
 
 The selected unit is explicitly stated in exported tables
 and plot labels.
+
+### Test Set Isolation
+
+The test set is reserved exclusively for final evaluation.
+
+- Feature encoders are fitted on the training set only.
+- Model selection and hyperparameter tuning use training
+  and validation data only.
+- Hyperparameters are selected based on validation MAE.
+- The test set is excluded from the tuning process.
+- Final performance is reported using MAE and RMSE.
+
+### Model Persistence
+
+Trained models can be saved and loaded using `save_model()`
+and `load_model()` from `src.models`.
+
+Each `.joblib` artifact contains:
+
+- The fitted model.
+- The training configuration.
+- The fitted preprocessing steps, where applicable, including
+  feature encoding, imputation and numerical scaling.
+
+The loaded model accepts feature tables with the same schema
+used during training, without refitting the preprocessing steps.
+
+Only load model artifacts from trusted sources.
