@@ -43,6 +43,12 @@ Run the tests (some of them read `data/help-desk-log.csv`):
 
     python -m pytest
 
+Measure the line coverage of the tests with `pytest-cov` (REQ-N09). The requirement is at
+least 80% for each of `labels.py`, `prefixes.py`, `split.py` and `features.py`; the column
+"Cover" shows it per module and "Missing" lists the lines that no test runs:
+
+    python -m pytest --cov=src --cov-report=term-missing
+
 Check the code style with Ruff. The same check runs on every pull request, and a
 pull request with style errors cannot be merged:
 

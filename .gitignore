@@ -11,6 +11,9 @@ __pycache__/
 *.out
 *.gantt
 .DS_Store
+# Coverage output
+.coverage
+htmlcov/
 
 # Raw Rabobank log (39 MB, download see README)
 data/Detail_Incident_Activity.csv
