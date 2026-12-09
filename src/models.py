@@ -17,6 +17,7 @@ def build_mean_predictor() -> DummyRegressor:
             arithmetic mean of those targets for every input row.
     """
     return DummyRegressor(strategy="mean")
+
 def build_mean_per_last_activity_predictor() -> Pipeline:
     """
     Build the mean remaining-time baseline per last activity (REQ-F26).
@@ -34,7 +35,6 @@ def build_mean_per_last_activity_predictor() -> Pipeline:
         ("preprocess", preprocess),
         ("regressor", ),
     ])
-    return DummyRegressor(strategy="mean")
 def build_ridge_regressor(*, alpha: float, categorical_attributes=(), numeric_attributes=(), include_reassignment: bool = False) -> Pipeline:
     """
     Build a Ridge pipeline for raw prefix feature tables.
