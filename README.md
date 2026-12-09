@@ -138,6 +138,8 @@ parameters. To use a new selection, copy the contents of `best_params` into
 `hyperparameters` in the dataset YAML and rerun without `--tune`.
 The CLI leaves the YAML files unchanged.
 
+Please put the found hyperparameters into the corresponding configuration file to evaluate the models.
+
 ### Evaluation results
 
 The following values come from `results_helpdesk.csv` and `results_rabobank.csv`
