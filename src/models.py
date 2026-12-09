@@ -5,6 +5,7 @@ from typing import Any
 
 import joblib
 from sklearn.dummy import DummyRegressor
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline
 
@@ -22,7 +23,12 @@ def build_mean_predictor() -> DummyRegressor:
     """
     return DummyRegressor(strategy="mean")
 
-def build_ridge_regressor(*, alpha: float, categorical_attributes=(), numeric_attributes=(), include_reassignment: bool = False) -> Pipeline:
+def build_ridge_regressor(*, 
+                          alpha: float, 
+                          categorical_attributes=(), 
+                          numeric_attributes=(), 
+                          include_reassignment: bool = False,
+                        ) -> Pipeline:
     """
     Build a Ridge pipeline for raw prefix feature tables.
 
@@ -47,6 +53,7 @@ def build_ridge_regressor(*, alpha: float, categorical_attributes=(), numeric_at
         ("preprocess", preprocess),
         ("regressor", Ridge(alpha=alpha)),
     ])
+
 
 def save_model(model: Any, config: dict[str, Any], path: str | Path) -> None:
     """
@@ -85,3 +92,34 @@ def load_model(path: str | Path) -> dict[str, Any]:
         FileNotFoundError: If the artifact does not exist.
     """
     return joblib.load(Path(path))
+
+def build_random_forest_regressor(*,
+                                    n_estimators: int,
+                                    max_depth: int | None,
+                                    min_samples_split: int,
+                                    min_samples_leaf: int,
+                                    max_features: float | str | None,
+                                    random_state: int,
+                                    categorical_attributes=(),
+                                    numeric_attributes=(),
+                                    include_reassignment: bool = False,
+                                ) -> Pipeline:
+
+    preprocess = build_preprocessor(
+        categorical_attributes=categorical_attributes,
+        numeric_attributes=numeric_attributes,
+        include_reassignment=include_reassignment,
+        scale_numeric=False,
+    )
+
+    return Pipeline([
+        ("preprocess", preprocess),
+        ("regressor", RandomForestRegressor(
+            n_estimators=n_estimators,
+            max_depth=max_depth,
+            min_samples_split=min_samples_split,
+            min_samples_leaf=min_samples_leaf,
+            max_features=max_features,
+            random_state=random_state,
+        )),
+    ])

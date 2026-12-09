@@ -67,7 +67,7 @@ def save_evaluation(predictions: pd.DataFrame, lengths, output: Path, name: str,
     lengths = sorted(lengths)
     test = predictions.loc[predictions["set"] == "test"]
     rows = []
-    error_fig = Figure(figsize=(9, 4), layout="constrained")
+    error_fig = Figure(figsize=(11, 5), layout="constrained")
     axes = error_fig.subplots(1, 2)
     scatter_fig = Figure(figsize=(6, 5), layout="constrained")
     scatter = scatter_fig.subplots()
@@ -84,8 +84,12 @@ def save_evaluation(predictions: pd.DataFrame, lengths, output: Path, name: str,
         for ax, key in zip(axes, (f"mae_{time_unit}", f"rmse_{time_unit}")):
             ax.plot(lengths, [row[key] for row in metrics], marker="o", label=model)
             ax.set(xlabel="Observed events in prefix", ylabel=key.split("_")[0].upper() + f" ({time_unit})",
-                   xticks=lengths, ylim=(0, None))
+                   xticks=lengths)
         scatter.scatter(group[actual_col], group[predicted_col], s=10, alpha=.4, label=model)
+
+    for ax in axes:
+        ax.set_ylim(bottom=0)
+        ax.grid(axis="y", alpha=0.3)
 
     axes[0].legend()
     error_fig.suptitle("Test error by exact prefix length")

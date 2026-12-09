@@ -1,0 +1,12 @@
+{
+  "cases": 46616,
+  "events": 466737,
+  "activities": 39,
+  "variants": 22632,
+  "time_unit": "hours",
+  "case_duration_hours": {
+    "mean": 121.65199622089698,
+    "median": 18.35472222222222,
+    "max": 9409.340277777777
+  }
+}

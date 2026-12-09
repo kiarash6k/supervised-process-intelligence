@@ -9,6 +9,8 @@ from src.models import (
     build_ridge_regressor,
     load_model,
     save_model,
+    build_random_forest_regressor,
+    build_ridge_regressor,
 )
 from src.prefixes import REMAINING_TIME, extract_prefixes
 from src.split import split_prefixes
@@ -208,3 +210,73 @@ def test_save_model_overwrites_existing_artifact(tmp_path):
 
     assert loaded["config"] == {"version": 2}
     np.testing.assert_allclose(loaded["model"].predict([[3]]), [40])
+
+@pytest.fixture
+def forest_params():
+    settings = load_config("config/pipeline.yaml")
+    return {
+        **settings["random_forest"],
+        "random_state": settings["seed"],
+        "categorical_attributes": ["customer"],
+    }
+
+
+@pytest.fixture
+def forest_data(synthetic_log):
+    parts, _ = split_prefixes(synthetic_log, extract_prefixes(synthetic_log))
+    features = {
+        name: build_feature_table(part, static_attributes=["customer"])
+        for name, part in parts.items()
+    }
+    return features, parts["train"][REMAINING_TIME]
+
+
+def test_random_forest_predicts_on_held_out_prefixes(forest_params, forest_data):
+    features, target = forest_data
+    model = build_random_forest_regressor(**forest_params)
+    model.fit(features["train"], target)
+
+    for name in ("validation", "test"):
+        predictions = model.predict(features[name])
+        assert predictions.shape == (len(features[name]),)
+        assert np.isfinite(predictions).all()
+        assert np.all((target.min() <= predictions) & (predictions <= target.max()))
+
+
+def test_random_forest_uses_configured_parameters(forest_params):
+    # Non-default values catch parameters silently ignored by the builder.
+    for overrides in ({}, {"n_estimators": 7, "max_depth": 3, "min_samples_split": 5,
+                               "min_samples_leaf": 2, "max_features": "sqrt", "random_state": 19}):
+        params = {**forest_params, **overrides}
+        model = build_random_forest_regressor(**params)
+        actual = model.named_steps["regressor"].get_params()
+        for key, value in params.items():
+            if key != "categorical_attributes":
+                assert actual[key] == value
+
+
+def test_random_forest_is_reproducible(forest_params, forest_data):
+    features, target = forest_data
+    first = build_random_forest_regressor(**forest_params)
+    second = build_random_forest_regressor(**forest_params)
+    first.fit(features["train"], target)
+    second.fit(features["train"], target)
+
+    for name in ("validation", "test"):
+        np.testing.assert_array_equal(first.predict(features[name]), second.predict(features[name]))
+
+
+def test_random_forest_handles_unseen_activities(forest_params, forest_data):
+    features, target = forest_data
+    model = build_random_forest_regressor(**forest_params)
+    model.fit(features["train"], target)
+    prep = model.named_steps["preprocess"]
+    names = prep.get_feature_names_out().copy()
+
+    new = features["validation"].iloc[:1].copy()
+    new["last_activity"] = "Escalate"
+    new["activity_counts"] = [{"Escalate": 1}]
+    assert "count__Escalate" not in names
+    assert "category__last_activity_Escalate" not in names
+    assert np.isfinite(model.predict(new)).all()
+    np.testing.assert_array_equal(prep.get_feature_names_out(), names)
