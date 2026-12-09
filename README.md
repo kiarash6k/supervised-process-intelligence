@@ -185,6 +185,25 @@ Run the pipeline. The second mount keeps the output files on your computer:
     docker run --rm -v "$(pwd)/data:/app/data" -v "$(pwd)/artifacts:/app/artifacts" \
         spi-pipeline python -m src.pipeline config/helpdesk.yaml
 
+### Runtime
+
+Time of the complete pipeline from the raw log to the result files (REQ-N12). It was measured
+in Docker as described above, with the Docker memory limit at about 8 GB and no limit on the CPU,
+on `master` at commit `e405150` (9 December 2026). The host was an Apple M5 Pro with 18 cores and
+24 GB of RAM, without GPU. The time is the wall time of the command inside the container and the
+memory is its peak memory:
+
+| Command | Wall time | Peak memory | Target |
+|---|---:|---:|---|
+| `python -m src.pipeline config/helpdesk.yaml` | 10 s | 273 MB | at most 15 min |
+| `python -m src.pipeline config/rabobank.yaml` | 260 s (4.3 min) | 2,026 MB | at most 60 min |
+| `python -m src.pipeline config/helpdesk.yaml --tune` | 77 s | 262 MB | none |
+| `python -m src.pipeline config/rabobank.yaml --tune` | 1,746 s (29.1 min) | 2,024 MB | none |
+
+Both targets are met. The Helpdesk time is the median of three runs (9.5 s, 9.6 s, 10.0 s), the other
+times are single runs. The Random Forest runs on one core (no `n_jobs` is set). A slower laptop was
+not measured. Measure again after changes to the models.
+
 ### Prefix generation
 
 For a case containing n events, the pipeline generates
