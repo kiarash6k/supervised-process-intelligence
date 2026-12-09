@@ -17,13 +17,83 @@ from src.features import (
     load_feature_table,
     save_feature_table,
 )
-from src.models import build_mean_predictor, build_ridge_regressor
+from src.models import (
+    build_mean_predictor,
+    build_random_forest_regressor,
+    build_ridge_regressor,
+)
 from src.prefixes import PREFIX_LENGTH, REMAINING_TIME, extract_prefixes
 from src.seed import DEFAULT_CONFIG, load_seed, set_seed
 from src.split import save_split_report, split_prefixes
+from src.tuning import run_search
 
 # the models are fitted on "train" only; these sets are used to measure them
 EVALUATION_SETS = ("validation", "test")
+
+
+def prepare_feature_tables(
+    dataset_config: str | Path,
+    settings_path: str | Path = DEFAULT_CONFIG,
+    output_dir: str | Path = "artifacts",
+    *,
+    partitions: tuple[str, ...] = ("train", "validation", "test"),
+) -> None:
+    """
+    Build and save raw feature tables for the requested partitions.
+
+    Load the event log, extract prefixes with their remaining times
+    and split cases by start time. Save the split report and build
+    feature tables only for the requested partitions.
+
+    Args:
+        dataset_config: Path to the dataset configuration.
+        settings_path: Path to the pipeline settings.
+        output_dir: Directory for the generated artifacts.
+        partitions: Partitions for which to build feature tables.
+
+    Raises:
+        ValueError: If a requested partition contains no usable prefixes.
+    """
+    dataset = load_config(dataset_config)
+    settings = load_config(settings_path)
+
+    name = dataset["name"]
+    static_attributes = list(dataset.get("static_attributes") or [])
+    reassignment_field = settings["features"].get("reassignment_field")
+    output_dir = Path(output_dir)
+
+    time_unit = settings.get("time_unit", "hours")
+    min_length = settings.get("prefixes", {}).get("min_length", 1)
+
+    event_log = load_dataset(dataset_config)
+    prefixes = extract_prefixes(event_log, min_length=min_length, time_unit=time_unit)
+    parts, split_report = split_prefixes(event_log, prefixes, **settings["split"])
+    save_split_report(split_report, output_dir / f"split_{name}.json")
+
+    # Ensure that every partition contains usable prefixes.
+    for set_name in partitions:
+        part = parts[set_name]
+        if part.empty:
+            raise ValueError(
+                f"No prefixes available in the {set_name} set "
+                f"with min_length={min_length}. "
+                "Check the minimum prefix length and split settings."
+            )
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    for set_name in partitions:
+        part = parts[set_name]
+        features = build_feature_table(
+            part,
+            static_attributes=static_attributes,
+            time_unit=time_unit,
+            reassignment_field=reassignment_field,
+        )
+
+        path = output_dir / f"features_{name}_{set_name}.csv"
+
+        save_feature_table(features, part, path)
 
 
 def run_pipeline(
@@ -32,7 +102,7 @@ def run_pipeline(
     output_dir: str | Path = "artifacts",
 ) -> pd.DataFrame:
     """
-    Train the baseline and Ridge models and evaluate their predictions.
+    Train and evaluate the mean baseline, Ridge and Random Forest models.
 
     Load the event log, extract prefixes with their remaining time in the
     configured unit and split the cases by start time into training,
@@ -42,7 +112,7 @@ def run_pipeline(
     case identifiers, prefix lengths and remaining times. Reload the saved
     tables and separate the input features from the targets.
 
-    Fit both models on the reloaded training data. All imputers, encoders
+    Fit all three models on the reloaded training data. All imputers, encoders
     and scalers are fitted exclusively on the training features and reused
     unchanged for validation and test predictions. Negative predictions
     are clipped to zero because remaining time cannot be negative.
@@ -61,10 +131,12 @@ def run_pipeline(
 
     Raises:
         ValueError: If any partition contains no usable prefixes.
-"""
+    """
     dataset = load_config(dataset_config)
     settings = load_config(settings_path)
-    set_seed(load_seed(settings_path))
+
+    seed = load_seed(settings_path)
+    set_seed(seed)
 
     name = dataset["name"]
     static_attributes = list(dataset.get("static_attributes") or [])
@@ -72,38 +144,13 @@ def run_pipeline(
     output_dir = Path(output_dir)
 
     time_unit = settings.get("time_unit", "hours")
-    min_length = settings.get("prefixes", {}).get("min_length", 1)
 
-    event_log = load_dataset(dataset_config)
-    prefixes = extract_prefixes(event_log, min_length=min_length, time_unit=time_unit)
-    parts, split_report = split_prefixes(event_log, prefixes, **settings["split"])
-    save_split_report(split_report, output_dir / f"split_{name}.json")
+    prepare_feature_tables(dataset_config, settings_path, output_dir)
 
-    # Ensure that every partition contains usable prefixes.
-    for set_name, part in parts.items():
-        if part.empty:
-            raise ValueError(
-                f"No prefixes available in the {set_name} set "
-                f"with min_length={min_length}. "
-                "Check the minimum prefix length and split settings."
-            )
-
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    tables = {}
-
-    for set_name, part in parts.items():
-        features = build_feature_table(
-            part,
-            static_attributes=static_attributes,
-            time_unit=time_unit,
-            reassignment_field=reassignment_field,
-        )
-
-        path = output_dir / f"features_{name}_{set_name}.csv"
-
-        save_feature_table(features, part, path)
-        tables[set_name] = load_feature_table(path)
+    tables = {
+        set_name: load_feature_table(output_dir / f"features_{name}_{set_name}.csv")
+        for set_name in ("train", "validation", "test")
+    }
 
     X = {
         set_name: table.drop(columns=[CASE_ID, REMAINING_TIME])
@@ -115,13 +162,22 @@ def run_pipeline(
         for set_name, table in tables.items()
     }
 
+    hyperparameters = dataset.get("hyperparameters", {})
+    ridge_params = {**settings["ridge"], **hyperparameters.get("ridge", {})}
+    forest_params = {**settings["random_forest"], **hyperparameters.get("random_forest", {})}
+
+    preprocessing = {
+        "categorical_attributes": static_attributes,
+        "include_reassignment": reassignment_field is not None,
+    }
+
     models = {
         "mean_baseline": build_mean_predictor(),
-        "ridge": build_ridge_regressor(
-            alpha=settings["ridge"]["alpha"],
-            categorical_attributes=static_attributes,
-            include_reassignment=reassignment_field is not None,
-        ),
+        "ridge": build_ridge_regressor(**ridge_params, **preprocessing),
+        "random_forest": build_random_forest_regressor(**forest_params, 
+                                                       **preprocessing,
+                                                       random_state=seed,
+                                                       )
     }
 
     results = []
@@ -174,12 +230,35 @@ def main() -> None:
     parser.add_argument(
         "--output", default="artifacts", help="folder for the output files"
     )
+    parser.add_argument(
+        "--tune", action="store_true", help="run hyperparameter search on the validation set"
+    )
     args = parser.parse_args()
+
+    if args.tune:
+        prepare_feature_tables(
+            args.config,
+            args.settings,
+            args.output,
+            partitions=("train", "validation"),
+        )
+
+        best_params, _ = run_search(
+            args.config,
+            args.settings,
+            args.output,
+        )
+
+        print("Selected hyperparameters:")
+        for model_name, params in best_params.items():
+            print(f"{model_name}: {params}")
+
+        print(f"Saved to {args.output}/")
+        return
 
     results = run_pipeline(args.config, args.settings, args.output)
     print(results.to_string(index=False, float_format=lambda value: f"{value:.1f}"))
     print(f"Saved to {args.output}/")
-
 
 if __name__ == "__main__":
     main()
