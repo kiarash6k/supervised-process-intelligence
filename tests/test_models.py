@@ -6,11 +6,10 @@ from src.data_loading import CASE_ID, load_config
 from src.features import build_feature_table
 from src.models import (
     build_mean_predictor,
+    build_random_forest_regressor,
     build_ridge_regressor,
     load_model,
     save_model,
-    build_random_forest_regressor,
-    build_ridge_regressor,
 )
 from src.prefixes import REMAINING_TIME, extract_prefixes
 from src.split import split_prefixes
@@ -280,3 +279,25 @@ def test_random_forest_handles_unseen_activities(forest_params, forest_data):
     assert "category__last_activity_Escalate" not in names
     assert np.isfinite(model.predict(new)).all()
     np.testing.assert_array_equal(prep.get_feature_names_out(), names)
+
+
+def test_random_forest_round_trip_with_encoding(tmp_path, synthetic_log):
+    parts, _ = split_prefixes(synthetic_log, extract_prefixes(synthetic_log))
+    train = build_feature_table(parts["train"], static_attributes=["customer"])
+    val = build_feature_table(parts["validation"], static_attributes=["customer"])
+    params = {"n_estimators": 5, "max_depth": 3, "min_samples_split": 2,
+                  "min_samples_leaf": 1, "max_features": 1.0, "random_state": 42}
+    model = build_random_forest_regressor(**params, categorical_attributes=["customer"])
+    model.fit(train, parts["train"][REMAINING_TIME])
+    path = tmp_path / "forest.joblib"
+    save_model(model, {"hyperparameters": params}, path)
+    restored = load_model(path)["model"]
+    np.testing.assert_allclose(restored.predict(val), model.predict(val))
+    before = model.named_steps["preprocess"]
+    after = restored.named_steps["preprocess"]
+    np.testing.assert_array_equal(before.get_feature_names_out(), after.get_feature_names_out())
+
+    def dense(matrix):
+        return matrix.toarray() if hasattr(matrix, "toarray") else matrix
+
+    np.testing.assert_allclose(dense(before.transform(val)), dense(after.transform(val)))
