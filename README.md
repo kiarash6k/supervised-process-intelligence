@@ -4,8 +4,6 @@
 - Python 3.12
 - Install the dependencies with `pip install -r requirements.txt`
 
-
-
 ## Data
 
 The raw logs are stored in `data/`. The Helpdesk log is included in the repository, so
@@ -61,20 +59,22 @@ The second command needs the Rabobank log in `data/` (see the Data section).
 
 ### Run the pipeline
 
-From the raw log to the errors of the mean baseline and the Ridge model:
+Run either dataset with its saved hyperparameters:
+
+    python -m src.pipeline config/rabobank.yaml
 
     python -m src.pipeline config/helpdesk.yaml
 
 It builds the prefixes with their remaining time in the chosen units
 (hours by default or days), splits the cases by start time and saves
 the raw feature tables for each partition. The pipeline then reloads
-these tables, fits both models on the training data and prints MAE and
+these tables, fits all three models on the training data and prints MAE and
 RMSE for the validation and test sets.
 
 It writes these files to `artifacts/` (change the folder with `--output`):
 
 - `results_<name>.csv`: the errors per model and set
-- `predictions_<name>.csv`: the true and predicted remaining time of every prefix
+- `predictions_<name>.csv`: the true and predicted remaining time of each validation and test prefix
 - `split_<name>.json`: which case is in which set
 - `features_<name>_train.csv`: raw training features and remaining times
 - `features_<name>_validation.csv`: raw validation features and remaining times
@@ -90,12 +90,19 @@ reloaded training features. The fitted preprocessing steps are reused
 unchanged for validation, test and new data. Case identifiers and
 remaining times are excluded from the model input.
 
-The split shares, the Ridge `alpha` and the seed are set in `config/pipeline.yaml`.
+The mean baseline predicts the average remaining time across training prefixes.
+Ridge fits a linear model with an L2 penalty and scaled numeric features.
+Random Forest averages predictions from decision trees and uses unscaled numeric features.
+
+`config/pipeline.yaml` defines the split, seed and default model parameters.
+The dataset YAML can override individual values under `hyperparameters.ridge`
+and `hyperparameters.random_forest`. Omitted values retain their defaults.
+
 The same command also writes these test-set evaluation files:
 - `errors_by_length_<name>.csv`: MAE and RMSE in a chosen time unit at each exact length in
   `evaluation.prefix_lengths` (default 2, 5, 10). Length 2 means exactly two observed
   events. An absent length has count zero and blank metrics.
-- `errors_by_length_<name>.png`: MAE and RMSE by prefix length for both models.
+- `errors_by_length_<name>.png`: MAE and RMSE by prefix length for all three models.
 - `actual_vs_predicted_<name>.png`: actual versus predicted remaining time for all
   test prefixes. The dashed diagonal represents exact predictions.
 - `signed_error_by_length_<name>.csv`: the mean signed error (predicted minus actual remaining
@@ -105,12 +112,63 @@ The same command also writes these test-set evaluation files:
 
 Use `results_<name>.csv` for metrics across all prefix lengths.
 
+### Hyperparameter search
+
+To repeat the search for either dataset, run the corresponding command:
+
+    python -m src.pipeline config/helpdesk.yaml --tune
+    python -m src.pipeline config/rabobank.yaml --tune
+
+The search uses the defaults and `grid_search` in `config/pipeline.yaml`.
+Each dataset has 21 candidates across two models:
+
+- Ridge tries `alpha` values of 0.1, 10 and 100.
+- Random Forest tries all 18 combinations of `max_depth` (5, 10, 20),
+  `min_samples_leaf` (5, 10) and `max_features` (0.5, 1.0, `sqrt`).
+  Each forest uses 100 trees and `min_samples_split=2`.
+
+Each candidate is fitted on training prefixes. For each model, the search
+selects the lowest validation MAE because it measures the average absolute
+error in the chosen time unit. RMSE gives more weight to large errors.
+The search skips test features and final evaluation.
+
+The output directory contains `tuning_results_<name>.csv` with validation
+MAE and RMSE per candidate and `best_params_<name>.json` with the selected
+parameters. To use a new selection, copy the contents of `best_params` into
+`hyperparameters` in the dataset YAML and rerun without `--tune`.
+The CLI leaves the YAML files unchanged.
+
+Please put the found hyperparameters into the corresponding configuration file to evaluate the models.
+
+### Evaluation results
+
+The following values come from `results_helpdesk.csv` and `results_rabobank.csv`
+with seed 42. Each prefix has equal weight. Both metrics are in hours and
+lower values are better.
+
+| Dataset | Split | Prefixes | Mean MAE | Mean RMSE | Ridge MAE | Ridge RMSE | Forest MAE | Forest RMSE |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Helpdesk | validation | 2,127 | 208.52 | 263.74 | 164.04 | 192.71 | 156.68 | 187.26 |
+| Helpdesk | test | 2,695 | 303.09 | 358.43 | 172.76 | 198.85 | 149.45 | 179.27 |
+| Rabobank | validation | 45,295 | 159.08 | 167.98 | 132.72 | 163.23 | 113.51 | 174.43 |
+| Rabobank | test | 51,432 | 158.46 | 168.04 | 134.04 | 165.17 | 116.23 | 181.23 |
+
+Random Forest achieved the lowest test MAE on both datasets and the lowest
+test RMSE on Helpdesk. On Rabobank, Ridge achieved the lowest test RMSE
+(165.17 h), followed by the mean baseline (168.04 h) and Random Forest (181.23 h).
+
+The Rabobank test results vary by prefix length. At length 2, Random Forest
+had a lower RMSE than the baseline (137.52 vs 174.31 h). At length 10,
+the order reversed (220.78 vs 163.07 h). These groups contain different
+sets of cases because only longer cases reach length 10.
+
 ### Random seed
 
 All randomness uses the seed in `config/pipeline.yaml` (`seed: 42`). Read it with
 `src.seed.load_seed()` and apply it with `src.seed.set_seed(seed)` at the start of a run.
 
-
+## Documentation
+Automatically generated documentation could be found at https://kiarash6k.github.io/supervised-process-intelligence/src/evaluate.html#save_evaluation 
 ## Docker
 
 Build the image:

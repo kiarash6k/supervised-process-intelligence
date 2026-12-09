@@ -1,6 +1,7 @@
 """Models for predicting the remaining time of case prefixes."""
 
 from sklearn.dummy import DummyRegressor
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline
 
@@ -55,8 +56,39 @@ def build_ridge_regressor(*, alpha: float, categorical_attributes=(), numeric_at
         include_reassignment=include_reassignment,
         scale_numeric=True,
     )
-    
+
     return Pipeline([
         ("preprocess", preprocess),
         ("regressor", Ridge(alpha=alpha)),
+    ])
+
+def build_random_forest_regressor(*,
+                                    n_estimators: int,
+                                    max_depth: int | None,
+                                    min_samples_split: int,
+                                    min_samples_leaf: int,
+                                    max_features: float | str | None,
+                                    random_state: int,
+                                    categorical_attributes=(),
+                                    numeric_attributes=(),
+                                    include_reassignment: bool = False,
+                                ) -> Pipeline:
+
+    preprocess = build_preprocessor(
+        categorical_attributes=categorical_attributes,
+        numeric_attributes=numeric_attributes,
+        include_reassignment=include_reassignment,
+        scale_numeric=False,
+    )
+
+    return Pipeline([
+        ("preprocess", preprocess),
+        ("regressor", RandomForestRegressor(
+            n_estimators=n_estimators,
+            max_depth=max_depth,
+            min_samples_split=min_samples_split,
+            min_samples_leaf=min_samples_leaf,
+            max_features=max_features,
+            random_state=random_state,
+        )),
     ])

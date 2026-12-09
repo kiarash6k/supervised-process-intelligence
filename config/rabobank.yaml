@@ -21,3 +21,14 @@ timestamp_format: "%d-%m-%Y %H:%M:%S"
 # give thousands of columns, and an interaction ID identifies a case rather than
 # describing it. "IncidentActivity_Number" only numbers the events.
 static_attributes: []
+
+hyperparameters:
+  ridge:
+    alpha: 0.1
+
+  random_forest:
+    n_estimators: 200
+    max_depth: 10
+    min_samples_split: 2
+    min_samples_leaf: 10
+    max_features: 1.0
