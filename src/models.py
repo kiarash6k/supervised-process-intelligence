@@ -1,11 +1,16 @@
 """Models for predicting the remaining time of case prefixes."""
-
+import numpy as np
+import numpy.typing as npt
+import pandas as pd
+from sklearn.base import BaseEstimator, RegressorMixin
 from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline
 
+from src.data_loading import ACTIVITY
 from src.features import build_preprocessor
+from src.prefixes import EVENTS
 
 
 def build_mean_predictor() -> DummyRegressor:
@@ -18,8 +23,40 @@ def build_mean_predictor() -> DummyRegressor:
             arithmetic mean of those targets for every input row.
     """
     return DummyRegressor(strategy="mean")
+class MeanPerActivityRegressor(BaseEstimator, RegressorMixin):
+    def __init__(self, activity_col=None) -> None:
+        self.activity_means_ = None
+        self.global_mean_ = None
+        self.activity_col = activity_col
 
-def build_mean_per_last_activity_predictor() -> Pipeline:
+    def fit(self, x, y) -> "MeanPerActivityRegressor":
+        x = pd.DataFrame(x).copy()
+        y = pd.Series(y, index=x.index)
+        # for a case of a brand-new activity
+        self.global_mean_ = y.mean()
+        if self.activity_col is not None:
+            self.activity_means_ = (
+                y.groupby(x[self.activity_col]).mean()
+            )
+        else:
+            self.activity_means_ = (
+                y.groupby(x[EVENTS].apply(lambda events: events[-1][ACTIVITY])).mean() # last activity of the prefix
+            )
+        return self
+    def predict(self, x) -> npt.NDArray[np.float64]:
+        x = pd.DataFrame(x).copy()
+        if self.activity_col is not None:
+            activities = x[self.activity_col]
+        else:
+            activities = x[EVENTS].apply(lambda events: events[-1][ACTIVITY])
+
+        return (
+            activities
+            .map(self.activity_means_)
+            .fillna(self.global_mean_) # fallback
+            .to_numpy()
+        )
+def build_mean_per_last_activity_predictor(activity_col=None) -> Pipeline:
     """
     Build the mean remaining-time baseline per last activity (REQ-F26).
 
@@ -28,13 +65,9 @@ def build_mean_per_last_activity_predictor() -> Pipeline:
             prefix and its remaining time as the target. It then predicts the
             arithmetic mean of those targets for every input row.
     """
-    preprocess = build_preprocessor(
-        scale_numeric=True,
-    )
 
     return Pipeline([
-        ("preprocess", preprocess),
-        ("regressor", ),
+        ("regressor", MeanPerActivityRegressor(activity_col=activity_col)),
     ])
 def build_ridge_regressor(*, alpha: float, categorical_attributes=(), numeric_attributes=(), include_reassignment: bool = False) -> Pipeline:
     """

@@ -111,6 +111,66 @@ The same command also writes these test-set evaluation files:
 - `signed_error_by_activity_<name>.csv`: the same table for each last activity of the prefix.
 
 Use `results_<name>.csv` for metrics across all prefix lengths.
+### Mean values for activities in datasets
+#### Helpdesk
+|last_activity        |remaining_time (hours)    |
+|---------------------|------------------|
+|Assign seriousness   |972.9150738965803 |
+|Closed               |117.75122549019609|
+|Create SW anomaly    |949.5208712121213 |
+|DUPLICATE            |1035.275          |
+|INVALID              |526.4322222222222 |
+|Insert ticket        |980.6987986704653 |
+|RESOLVED             |526.4322222222222 |
+|Require upgrade      |738.9123063200815 |
+|Resolve SW anomaly   |573.5700854700855 |
+|Resolve ticket       |709.1625904502464 |
+|Schedule intervention|840.4373333333333 |
+|Take in charge ticket|852.2166959671465 |
+|VERIFIED             |788.8469444444445 |
+|Wait                 |791.6859792980753 |
+#### Rabobank
+|last_activity        |remaining_time    |
+|---------------------|------------------|
+|Affected CI Change   |368.30188290086494|
+|Analysis/Research    |455.7080916806959 |
+|Assignment           |183.23028814540015|
+|Callback Request     |203.0274116161616 |
+|Caused By CI         |19.114575682772138|
+|Closed               |41.12465043967766 |
+|Communication with customer|216.43183351803967|
+|Communication with vendor|233.68030282935456|
+|Contact Change       |70.99702222222223 |
+|Description Update   |161.33179375674217|
+|Dial-in              |5.0616666666666665|
+|External Vendor Assignment|166.0958840954724 |
+|External Vendor Reassignment|68.49668091168091 |
+|External update      |12.850616549761106|
+|Impact Change        |208.23367595736653|
+|Incident reproduction|158.92744791666667|
+|Mail to Customer     |12.531521354733405|
+|Notify By Change     |103.97430749354005|
+|OO Response          |1622.6008333333334|
+|Open                 |96.05165664702518 |
+|Operator Update      |210.82033187873222|
+|Pending vendor       |110.01529650278763|
+|Problem Closure      |270.9094547325103 |
+|Problem Workaround   |174.01707739791073|
+|Quality Indicator    |72.4210384854128  |
+|Quality Indicator Fixed|39.62064119795975 |
+|Quality Indicator Set|39.492080707125275|
+|Reassignment         |219.57055311763165|
+|Referred             |304.6512072649573 |
+|Reopen               |169.2675034196128 |
+|Resolved             |47.424893705635235|
+|Service Change       |388.08998620961387|
+|Status Change        |142.09350437640128|
+|Update               |186.2363719786382 |
+|Update from customer |630.9363787681631 |
+|Urgency Change       |201.31793015214384|
+|Vendor Reference     |96.8942748119213  |
+|Vendor Reference Change|442.3136877394636 |
+|alert stage 1        |805.4970280235989 |
 
 ### Hyperparameter search
 
@@ -139,7 +199,7 @@ parameters. To use a new selection, copy the contents of `best_params` into
 The CLI leaves the YAML files unchanged.
 
 Please put the found hyperparameters into the corresponding configuration file to evaluate the models.
-
+ 
 ### Evaluation results
 
 The following values come from `results_helpdesk.csv` and `results_rabobank.csv`
