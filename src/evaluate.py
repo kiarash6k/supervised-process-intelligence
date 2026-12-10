@@ -46,6 +46,7 @@ def compute_signed_errors(predictions: pd.DataFrame, group_column: str, *, time_
     return table.reset_index()
 
 
+
 def save_signed_errors(predictions: pd.DataFrame, output: Path, name: str, *, time_unit: str = "hours") -> None:
     """Save the mean signed test error by prefix length and by last activity (REQ-F36)."""
     output.mkdir(parents=True, exist_ok=True)
