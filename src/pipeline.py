@@ -18,6 +18,7 @@ from src.features import (
     save_feature_table,
 )
 from src.models import (
+    build_mean_per_last_activity_predictor,
     build_mean_predictor,
     build_random_forest_regressor,
     build_ridge_regressor,
@@ -30,7 +31,9 @@ from src.tuning import run_search
 
 # the models are fitted on "train" only; these sets are used to measure them
 EVALUATION_SETS = ("validation", "test")
-
+# as fast as running the regressor  i guess and not much more code so GOOD
+def compute_mean_for_each_activity(df: pd.DataFrame, activity_col: str) -> pd.DataFrame:
+    return df.groupby(activity_col, as_index=False)[REMAINING_TIME].mean()
 
 def prepare_feature_tables(
     dataset_config: str | Path,
@@ -212,6 +215,25 @@ def run_pipeline(
         for set_name, table in tables.items() if set_name in EVALUATION_SETS
     }
 
+    hyperparameters = dataset.get("hyperparameters", {})
+    ridge_params = {**settings["ridge"], **hyperparameters.get("ridge", {})}
+    forest_params = {**settings["random_forest"], **hyperparameters.get("random_forest", {})}
+
+    preprocessing = {
+        "categorical_attributes": static_attributes,
+        "include_reassignment": reassignment_field is not None,
+    }
+
+    models = {
+        "mean_baseline": build_mean_predictor(),
+        "mean_per_last_activity": build_mean_per_last_activity_predictor(activity_col='last_activity'),
+        "ridge": build_ridge_regressor(**ridge_params, **preprocessing),
+        "random_forest": build_random_forest_regressor(**forest_params, 
+                                                       **preprocessing,
+                                                       random_state=seed,
+                                                       )
+    }
+
     models = fit_and_save_models(dataset_config, settings_path, output_dir, tables["train"]
                                  )
     results = []
@@ -246,6 +268,11 @@ def run_pipeline(
     results.to_csv(output_dir / f"results_{name}.csv", index=False)
     prediction_table = pd.concat(predictions, ignore_index=True)
     prediction_table.to_csv(output_dir / f"predictions_{name}.csv", index=False)
+
+    train_means_table = compute_mean_for_each_activity(tables["train"], "last_activity")
+    all_means_table = compute_mean_for_each_activity(pd.concat(tables.values(), ignore_index=True), "last_activity")
+    all_means_table.to_csv(output_dir / f"mean_per_activity_{name}.csv", index=False)
+    train_means_table.to_csv(output_dir / f"mean_per_activity_train_{name}.csv", index=False)
     lengths = settings.get("evaluation", {}).get("prefix_lengths", [2, 5, 10])
     save_evaluation(prediction_table, lengths, output_dir, name, time_unit=time_unit)
     save_signed_errors(prediction_table, output_dir, name, time_unit=time_unit)

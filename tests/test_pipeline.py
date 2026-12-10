@@ -27,10 +27,12 @@ def test_compute_errors():
 def test_pipeline_runs_from_the_raw_log_to_the_results(tmp_path):
     results = run_pipeline(SYNTHETIC_CONFIG, output_dir=tmp_path)
 
-    assert len(results) == 6
+    assert len(results) == 8
     assert set(zip(results["model"], results["set"])) == {
         ("mean_baseline", "validation"),
         ("mean_baseline", "test"),
+        ("mean_per_last_activity", "validation"),
+        ("mean_per_last_activity", "test"),
         ("ridge", "validation"),
         ("ridge", "test"),
         ("random_forest", "validation"),

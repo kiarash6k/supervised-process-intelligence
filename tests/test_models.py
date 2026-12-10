@@ -2,16 +2,17 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data_loading import CASE_ID, load_config
+from src.data_loading import ACTIVITY, CASE_ID, load_config
 from src.features import build_feature_table
 from src.models import (
+    build_mean_per_last_activity_predictor,
     build_mean_predictor,
     build_random_forest_regressor,
     build_ridge_regressor,
     load_model,
     save_model,
 )
-from src.prefixes import REMAINING_TIME, extract_prefixes
+from src.prefixes import EVENTS, REMAINING_TIME, extract_prefixes
 from src.split import split_prefixes
 
 
@@ -38,6 +39,44 @@ def test_mean_predictor_uses_only_training_targets(synthetic_log):
         predictions = model.predict(held_out[[CASE_ID]])
         np.testing.assert_allclose(predictions, np.full(len(held_out), 48.0))
 
+
+def test_mean_per_last_activity_predictor():
+    train = pd.DataFrame({
+        EVENTS: [
+            [{ACTIVITY: "A"}], # no need to include other parts of events list
+            [{ACTIVITY: "A"}, {ACTIVITY: "B"}], # last activity is B
+            [{ACTIVITY: "B"}, {ACTIVITY: "A"}],
+            [{ACTIVITY: "B"}, {ACTIVITY: "B"}],
+            [{ACTIVITY: "B"}, {ACTIVITY: "A"}],
+        ],
+        REMAINING_TIME: [10, 30, 20, 50, 30],
+    })
+    # mean for B is 40, for a is 20, global mean is 28
+    model = build_mean_per_last_activity_predictor()
+    model.fit(train[[EVENTS]], train[REMAINING_TIME])
+
+    new = pd.DataFrame({
+        EVENTS: [
+            [{ACTIVITY: "B"}, {ACTIVITY: "A"}],
+            [{ACTIVITY: "A"}, {ACTIVITY: "B"}], # last activity is B
+            [{ACTIVITY: "A"}, {ACTIVITY: "C"}],
+        ],
+    })
+    # A: mean(10, 20, 30); B: mean(30, 50); unseen C: global mean.
+    np.testing.assert_allclose(model.predict(new), [20, 40, 28])
+
+
+def test_mean_per_last_activity_predictor_on_synthetic_log(synthetic_log):
+    parts, _ = split_prefixes(synthetic_log, extract_prefixes(synthetic_log))
+    train = parts["train"]
+    model = build_mean_per_last_activity_predictor()
+    model.fit(train[[EVENTS]], train[REMAINING_TIME])
+
+    assert parts["validation"][EVENTS].iloc[-1][-1][ACTIVITY] == "Approve"
+    np.testing.assert_allclose(model.predict(parts["validation"][[EVENTS]]), [60, 36, 48])
+    np.testing.assert_allclose(model.predict(parts["test"][[EVENTS]]), [60, 36])
+
+
 @pytest.mark.parametrize("alpha", [1.0, 6.0])
 def test_ridge_regularizes_a_single_numeric_feature(synthetic_log, alpha):
     prefixes = extract_prefixes(synthetic_log)
@@ -50,6 +89,7 @@ def test_ridge_regularizes_a_single_numeric_feature(synthetic_log, alpha):
     # The fitted intercept is 4 and the Ridge slope is 4 / (2 + alpha).
     slope = 4 / (2 + alpha)
     np.testing.assert_allclose(model.predict(train), [4 - slope, 4 + slope])
+
 
 
 def test_ridge_predicts_on_held_out_prefixes(synthetic_log):
