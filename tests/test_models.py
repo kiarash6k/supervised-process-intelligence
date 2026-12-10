@@ -280,7 +280,6 @@ def test_random_forest_handles_unseen_activities(forest_params, forest_data):
     assert np.isfinite(model.predict(new)).all()
     np.testing.assert_array_equal(prep.get_feature_names_out(), names)
 
-
 def test_random_forest_round_trip_with_encoding(tmp_path, synthetic_log):
     parts, _ = split_prefixes(synthetic_log, extract_prefixes(synthetic_log))
     train = build_feature_table(parts["train"], static_attributes=["customer"])

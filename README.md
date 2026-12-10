@@ -126,12 +126,12 @@ To repeat the search for either dataset, run the corresponding command:
     python -m src.pipeline config/rabobank.yaml --tune
 
 The search uses the defaults and `grid_search` in `config/pipeline.yaml`.
-Each dataset has 21 candidates across two models:
+Each dataset has 27 candidates across two models:
 
 - Ridge tries `alpha` values of 0.1, 10 and 100.
-- Random Forest tries all 18 combinations of `max_depth` (5, 10, 20),
-  `min_samples_leaf` (5, 10) and `max_features` (0.5, 1.0, `sqrt`).
-  Each forest uses 100 trees and `min_samples_split=2`.
+- Random Forest tries all 24 combinations of `n_estimators` (100, 200),
+  `max_depth` (5, 10), `min_samples_leaf` (2, 5, 10) and
+  `max_features` (0.5, 1.0), with `min_samples_split=2`.
 
 Each candidate is fitted on training prefixes. For each model, the search
 selects the lowest validation MAE because it measures the average absolute
@@ -144,7 +144,6 @@ parameters. To use a new selection, copy the contents of `best_params` into
 `hyperparameters` in the dataset YAML and rerun without `--tune`.
 The CLI leaves the YAML files unchanged.
 
-Please put the found hyperparameters into the corresponding configuration file to evaluate the models.
 
 ### Evaluation results
 
@@ -261,8 +260,17 @@ The test set is reserved exclusively for final evaluation.
 
 ### Model Persistence
 
-Trained models can be saved and loaded using `save_model()`
-and `load_model()` from `src.models`.
+Both commands save `mean_baseline.joblib`, `ridge.joblib` and
+`random_forest.joblib` under `<output>/models/<dataset-config-stem>/`.
+For example, `config/helpdesk.yaml` produces `artifacts/models/helpdesk/`
+by default. Reusing the same output directory and filename stem replaces
+the previous models, even if the YAML files are in different folders.
+
+With `--tune`, the pipeline refits the selected configurations on training
+prefixes only and saves them alongside the mean baseline. A regular run
+uses the shared defaults plus dataset YAML overrides. It does not read
+the previous tuning report. Copy the selected parameters as described
+above before evaluating them.
 
 Each `.joblib` artifact contains:
 
