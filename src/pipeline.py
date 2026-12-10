@@ -18,9 +18,10 @@ from src.features import (
     save_feature_table,
 )
 from src.models import (
+    build_mean_per_last_activity_predictor,
     build_mean_predictor,
     build_random_forest_regressor,
-    build_ridge_regressor, build_mean_per_last_activity_predictor,
+    build_ridge_regressor,
 )
 from src.prefixes import PREFIX_LENGTH, REMAINING_TIME, extract_prefixes
 from src.seed import DEFAULT_CONFIG, load_seed, set_seed
