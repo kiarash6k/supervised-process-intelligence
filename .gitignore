@@ -17,3 +17,6 @@ htmlcov/
 
 # Raw Rabobank log (39 MB, download see README)
 data/Detail_Incident_Activity.csv
+
+# Generated model artifacts
+artifacts/models/

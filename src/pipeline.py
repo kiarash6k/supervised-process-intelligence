@@ -123,14 +123,21 @@ def fit_and_save_models(
         for key in ("ridge", "random_forest")
     }
     params["mean_baseline"] = {"strategy": "mean"}
-    attributes = list(dataset.get("static_attributes") or [])
-    field = settings["features"].get("reassignment_field")
+
+    static_attributes = list(dataset.get("static_attributes") or [])
+    reassignment_field = settings["features"].get("reassignment_field")
+
+    params["mean_per_last_activity"] = {"activity_col": "last_activity"}
     preprocessing = {
-        "categorical_attributes": attributes,
-        "include_reassignment": field is not None,
+        "categorical_attributes": static_attributes,
+        "include_reassignment": reassignment_field is not None,
     }
+
     models = {
         "mean_baseline": build_mean_predictor(),
+        "mean_per_last_activity": build_mean_per_last_activity_predictor(
+            **params["mean_per_last_activity"]
+        ),
         "ridge": build_ridge_regressor(**params["ridge"], **preprocessing),
         "random_forest": build_random_forest_regressor(
             **params["random_forest"], **preprocessing, random_state=seed
@@ -143,9 +150,9 @@ def fit_and_save_models(
         "time_unit": settings.get("time_unit", "hours"),
         "seed": seed,
         "min_length": settings.get("prefixes", {}).get("min_length", 1),
-        "static_attributes": attributes,
-        "reassignment_field": field,
-        "include_reassignment": field is not None,
+        "static_attributes": static_attributes,
+        "reassignment_field": reassignment_field,
+        "include_reassignment": reassignment_field is not None,
         "feature_columns": list(features.columns),
     }
     for name, model in models.items():
@@ -161,7 +168,7 @@ def run_pipeline(
     output_dir: str | Path = "artifacts",
 ) -> pd.DataFrame:
     """
-    Train and evaluate the mean baseline, Ridge and Random Forest models.
+    Train and evaluate both baselines, Ridge and Random Forest models.
 
     Load the event log, extract prefixes with their remaining time in the
     configured unit and split the cases by start time into training,
@@ -171,7 +178,7 @@ def run_pipeline(
     case identifiers, prefix lengths and remaining times. Reload the saved
     tables and separate the input features from the targets.
 
-    Fit all three models on the reloaded training data. All imputers, encoders
+    Fit all four models on the reloaded training data. All imputers, encoders
     and scalers are fitted exclusively on the training features and reused
     unchanged for validation and test predictions. Negative predictions
     are clipped to zero because remaining time cannot be negative.
@@ -215,27 +222,7 @@ def run_pipeline(
         for set_name, table in tables.items() if set_name in EVALUATION_SETS
     }
 
-    hyperparameters = dataset.get("hyperparameters", {})
-    ridge_params = {**settings["ridge"], **hyperparameters.get("ridge", {})}
-    forest_params = {**settings["random_forest"], **hyperparameters.get("random_forest", {})}
-
-    preprocessing = {
-        "categorical_attributes": static_attributes,
-        "include_reassignment": reassignment_field is not None,
-    }
-
-    models = {
-        "mean_baseline": build_mean_predictor(),
-        "mean_per_last_activity": build_mean_per_last_activity_predictor(activity_col='last_activity'),
-        "ridge": build_ridge_regressor(**ridge_params, **preprocessing),
-        "random_forest": build_random_forest_regressor(**forest_params, 
-                                                       **preprocessing,
-                                                       random_state=seed,
-                                                       )
-    }
-
-    models = fit_and_save_models(dataset_config, settings_path, output_dir, tables["train"]
-                                 )
+    models = fit_and_save_models(dataset_config, settings_path, output_dir, tables["train"])
     results = []
     predictions = []
     for model_name, model in models.items():
@@ -303,11 +290,7 @@ def main() -> None:
             partitions=("train", "validation"),
         )
 
-        best_params, _ = run_search(
-            args.config,
-            args.settings,
-            args.output,
-        )
+        best_params, _ = run_search(args.config, args.settings, args.output)
 
         name = load_config(args.config)["name"]
         train = load_feature_table(Path(args.output) / f"features_{name}_train.csv")

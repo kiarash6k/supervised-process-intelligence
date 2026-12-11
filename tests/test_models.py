@@ -340,3 +340,17 @@ def test_random_forest_round_trip_with_encoding(tmp_path, synthetic_log):
         return matrix.toarray() if hasattr(matrix, "toarray") else matrix
 
     np.testing.assert_allclose(dense(before.transform(val)), dense(after.transform(val)))
+
+
+def test_mean_per_last_activity_round_trip(tmp_path):
+    params = {"activity_col": "last_activity"}
+    model = build_mean_per_last_activity_predictor(**params)
+    model.fit(pd.DataFrame({"last_activity": ["A", "A", "B"]}), [2, 4, 12])
+    cases = pd.DataFrame({"last_activity": ["A", "B", "unseen"]})
+    before = model.predict(cases)
+    np.testing.assert_allclose(before, [3, 12, 6])
+    path = tmp_path / "mean_per_last_activity.joblib"
+    save_model(model, {"hyperparameters": params}, path)
+    artifact = load_model(path)
+    assert artifact["config"]["hyperparameters"] == params
+    np.testing.assert_allclose(artifact["model"].predict(cases), before)

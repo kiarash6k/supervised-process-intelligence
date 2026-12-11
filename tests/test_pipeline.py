@@ -285,6 +285,13 @@ def test_tune_on_validation_only(tmp_path, monkeypatch):
     train = load_feature_table(tmp_path / "features_synthetic_train.csv")
     baseline = load_model(folder / "mean_baseline.joblib")["model"]
     assert baseline.constant_.item() == pytest.approx(train[REMAINING_TIME].mean())
+    activity = load_model(folder / "mean_per_last_activity.joblib")
+    assert activity["config"]["hyperparameters"] == {"activity_col": "last_activity"}
+    reg = activity["model"].named_steps["regressor"]
+    pd.testing.assert_series_equal(
+        reg.activity_means_, train.groupby("last_activity")[REMAINING_TIME].mean()
+    )
+    assert reg.global_mean_ == pytest.approx(train[REMAINING_TIME].mean())
     for name, params in report["best_params"].items():
         artifact = load_model(folder / f"{name}.joblib")
         assert artifact["config"]["hyperparameters"] == params
@@ -313,7 +320,7 @@ def test_saved_models_reproduce_pipeline_predictions(tmp_path):
         run_pipeline(path, output_dir=tmp_path)
         folder = tmp_path / "models" / stem
         assert {file.stem for file in folder.glob("*.joblib")} == {
-            "mean_baseline", "ridge", "random_forest"
+            "mean_baseline", "mean_per_last_activity", "ridge", "random_forest"
         }
         predictions = pd.read_csv(predictions_path)
         table = load_feature_table(tmp_path / "features_synthetic_test.csv")

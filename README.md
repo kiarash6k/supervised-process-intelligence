@@ -74,7 +74,7 @@ Run either dataset with its saved hyperparameters:
 It builds the prefixes with their remaining time in the chosen units
 (hours by default or days), splits the cases by start time and saves
 the raw feature tables for each partition. The pipeline then reloads
-these tables, fits all three models on the training data and prints MAE and
+these tables, fits all four models on the training data and prints MAE and
 RMSE for the validation and test sets.
 
 It writes these files to `artifacts/` (change the folder with `--output`):
@@ -97,6 +97,8 @@ unchanged for validation, test and new data. Case identifiers and
 remaining times are excluded from the model input.
 
 The mean baseline predicts the average remaining time across training prefixes.
+The activity baseline uses the training mean for the last observed activity
+and falls back to the global training mean for unseen activities.
 Ridge fits a linear model with an L2 penalty and scaled numeric features.
 Random Forest averages predictions from decision trees and uses unscaled numeric features.
 
@@ -108,7 +110,7 @@ The same command also writes these test-set evaluation files:
 - `errors_by_length_<name>.csv`: MAE and RMSE in a chosen time unit at each exact length in
   `evaluation.prefix_lengths` (default 2, 5, 10). Length 2 means exactly two observed
   events. An absent length has count zero and blank metrics.
-- `errors_by_length_<name>.png`: MAE and RMSE by prefix length for all three models.
+- `errors_by_length_<name>.png`: MAE and RMSE by prefix length for all four models.
 - `actual_vs_predicted_<name>.png`: actual versus predicted remaining time for all
   test prefixes. The dashed diagonal represents exact predictions.
 - `signed_error_by_length_<name>.csv`: the mean signed error (predicted minus actual remaining
@@ -321,14 +323,15 @@ The test set is reserved exclusively for final evaluation.
 
 ### Model Persistence
 
-Both commands save `mean_baseline.joblib`, `ridge.joblib` and
+Both commands save `mean_baseline.joblib`, `mean_per_last_activity.joblib`,
+`ridge.joblib` and
 `random_forest.joblib` under `<output>/models/<dataset-config-stem>/`.
 For example, `config/helpdesk.yaml` produces `artifacts/models/helpdesk/`
 by default. Reusing the same output directory and filename stem replaces
 the previous models, even if the YAML files are in different folders.
 
 With `--tune`, the pipeline refits the selected configurations on training
-prefixes only and saves them alongside the mean baseline. A regular run
+prefixes only and saves them alongside both baselines. A regular run
 uses the shared defaults plus dataset YAML overrides. It does not read
 the previous tuning report. Copy the selected parameters as described
 above before evaluating them.

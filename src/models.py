@@ -65,9 +65,8 @@ def build_mean_per_last_activity_predictor(activity_col=None) -> Pipeline:
     Build the mean remaining-time baseline per last activity (REQ-F26).
 
     Returns:
-        DummyRegressor: An unfitted regressor. Fit it with one row per training
-            prefix and its remaining time as the target. It then predicts the
-            arithmetic mean of those targets for every input row.
+        Pipeline: Predict the training mean for each last activity,
+            falling back to the global training mean for unseen activities.
     """
 
     return Pipeline([
