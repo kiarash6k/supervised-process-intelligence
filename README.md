@@ -74,7 +74,7 @@ Run either dataset with its saved hyperparameters:
 It builds the prefixes with their remaining time in the chosen units
 (hours by default or days), splits the cases by start time and saves
 the raw feature tables for each partition. The pipeline then reloads
-these tables, fits all three models on the training data and prints MAE and
+these tables, fits all four models on the training data and prints MAE and
 RMSE for the validation and test sets.
 
 It writes these files to `artifacts/` (change the folder with `--output`):
@@ -97,6 +97,8 @@ unchanged for validation, test and new data. Case identifiers and
 remaining times are excluded from the model input.
 
 The mean baseline predicts the average remaining time across training prefixes.
+The activity baseline uses the training mean for the last observed activity
+and falls back to the global training mean for unseen activities.
 Ridge fits a linear model with an L2 penalty and scaled numeric features.
 Random Forest averages predictions from decision trees and uses unscaled numeric features.
 
@@ -108,7 +110,7 @@ The same command also writes these test-set evaluation files:
 - `errors_by_length_<name>.csv`: MAE and RMSE in a chosen time unit at each exact length in
   `evaluation.prefix_lengths` (default 2, 5, 10). Length 2 means exactly two observed
   events. An absent length has count zero and blank metrics.
-- `errors_by_length_<name>.png`: MAE and RMSE by prefix length for all three models.
+- `errors_by_length_<name>.png`: MAE and RMSE by prefix length for all four models.
 - `actual_vs_predicted_<name>.png`: actual versus predicted remaining time for all
   test prefixes. The dashed diagonal represents exact predictions.
 - `signed_error_by_length_<name>.csv`: the mean signed error (predicted minus actual remaining
@@ -186,12 +188,12 @@ To repeat the search for either dataset, run the corresponding command:
     python -m src.pipeline config/rabobank.yaml --tune
 
 The search uses the defaults and `grid_search` in `config/pipeline.yaml`.
-Each dataset has 21 candidates across two models:
+Each dataset has 27 candidates across two models:
 
 - Ridge tries `alpha` values of 0.1, 10 and 100.
-- Random Forest tries all 18 combinations of `max_depth` (5, 10, 20),
-  `min_samples_leaf` (5, 10) and `max_features` (0.5, 1.0, `sqrt`).
-  Each forest uses 100 trees and `min_samples_split=2`.
+- Random Forest tries all 24 combinations of `n_estimators` (100, 200),
+  `max_depth` (5, 10), `min_samples_leaf` (2, 5, 10) and
+  `max_features` (0.5, 1.0), with `min_samples_split=2`.
 
 Each candidate is fitted on training prefixes. For each model, the search
 selects the lowest validation MAE because it measures the average absolute
@@ -307,3 +309,41 @@ lasting less than one day.
 
 The selected unit is explicitly stated in exported tables
 and plot labels.
+
+### Test Set Isolation
+
+The test set is reserved exclusively for final evaluation.
+
+- Feature encoders are fitted on the training set only.
+- Model selection and hyperparameter tuning use training
+  and validation data only.
+- Hyperparameters are selected based on validation MAE.
+- The test set is excluded from the tuning process.
+- Final performance is reported using MAE and RMSE.
+
+### Model Persistence
+
+Both commands save `mean_baseline.joblib`, `mean_per_last_activity.joblib`,
+`ridge.joblib` and
+`random_forest.joblib` under `<output>/models/<dataset-config-stem>/`.
+For example, `config/helpdesk.yaml` produces `artifacts/models/helpdesk/`
+by default. Reusing the same output directory and filename stem replaces
+the previous models, even if the YAML files are in different folders.
+
+With `--tune`, the pipeline refits the selected configurations on training
+prefixes only and saves them alongside both baselines. A regular run
+uses the shared defaults plus dataset YAML overrides. It does not read
+the previous tuning report. Copy the selected parameters as described
+above before evaluating them.
+
+Each `.joblib` artifact contains:
+
+- The fitted model.
+- The training configuration.
+- The fitted preprocessing steps, where applicable, including
+  feature encoding, imputation and numerical scaling.
+
+The loaded model accepts feature tables with the same schema
+used during training, without refitting the preprocessing steps.
+
+Only load model artifacts from trusted sources.

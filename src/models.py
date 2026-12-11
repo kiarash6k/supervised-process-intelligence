@@ -1,4 +1,8 @@
 """Models for predicting the remaining time of case prefixes."""
+from pathlib import Path
+from typing import Any
+
+import joblib
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
@@ -61,9 +65,8 @@ def build_mean_per_last_activity_predictor(activity_col=None) -> Pipeline:
     Build the mean remaining-time baseline per last activity (REQ-F26).
 
     Returns:
-        DummyRegressor: An unfitted regressor. Fit it with one row per training
-            prefix and its remaining time as the target. It then predicts the
-            arithmetic mean of those targets for every input row.
+        Pipeline: Predict the training mean for each last activity,
+            falling back to the global training mean for unseen activities.
     """
 
     return Pipeline([
@@ -94,6 +97,45 @@ def build_ridge_regressor(*, alpha: float, categorical_attributes=(), numeric_at
         ("preprocess", preprocess),
         ("regressor", Ridge(alpha=alpha)),
     ])
+
+
+def save_model(model: Any, config: dict[str, Any], path: str | Path) -> None:
+    """
+    Save a trained model and its configuration (REQ-F31).
+
+    For sklearn pipelines, the fitted preprocessing steps are
+    stored together with the regressor.
+
+    Args:
+        model: Fitted model or sklearn pipeline.
+        config: Configuration used to train the model.
+        path: Destination path for the model artifact.
+    """
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    artifact = {
+        "model": model,
+        "config": config,
+    }
+
+    joblib.dump(artifact, path)
+
+def load_model(path: str | Path) -> dict[str, Any]:
+    """
+    Load a trained model and its configuration (REQ-F31).
+
+    Args:
+        path: Path to a trusted model artifact.
+
+    Returns:
+        A dictionary containing the fitted model and its
+        training configuration.
+
+    Raises:
+        FileNotFoundError: If the artifact does not exist.
+    """
+    return joblib.load(Path(path))
 
 def build_random_forest_regressor(*,
                                     n_estimators: int,

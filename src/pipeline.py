@@ -22,6 +22,7 @@ from src.models import (
     build_mean_predictor,
     build_random_forest_regressor,
     build_ridge_regressor,
+    save_model,
 )
 from src.prefixes import PREFIX_LENGTH, REMAINING_TIME, extract_prefixes
 from src.seed import DEFAULT_CONFIG, load_seed, set_seed
@@ -99,13 +100,75 @@ def prepare_feature_tables(
         save_feature_table(features, part, path)
 
 
+def fit_and_save_models(
+    dataset_config: str | Path,
+    settings_path: str | Path,
+    output_dir: str | Path,
+    train: pd.DataFrame,
+    *,
+    selected: dict | None = None,
+) -> dict:
+    """Fit on training prefixes only and persist each model with its input settings.
+
+    Search results contain the full selected parameters. For a regular run,
+    dataset overrides take precedence over the shared defaults.
+    """
+    dataset = load_config(dataset_config)
+    settings = load_config(settings_path)
+    seed = load_seed(settings_path)
+    set_seed(seed)
+    overrides = dataset.get("hyperparameters", {}) if selected is None else selected
+    params = {
+        key: {**settings[key], **overrides.get(key, {})}
+        for key in ("ridge", "random_forest")
+    }
+    params["mean_baseline"] = {"strategy": "mean"}
+
+    static_attributes = list(dataset.get("static_attributes") or [])
+    reassignment_field = settings["features"].get("reassignment_field")
+
+    params["mean_per_last_activity"] = {"activity_col": "last_activity"}
+    preprocessing = {
+        "categorical_attributes": static_attributes,
+        "include_reassignment": reassignment_field is not None,
+    }
+
+    models = {
+        "mean_baseline": build_mean_predictor(),
+        "mean_per_last_activity": build_mean_per_last_activity_predictor(
+            **params["mean_per_last_activity"]
+        ),
+        "ridge": build_ridge_regressor(**params["ridge"], **preprocessing),
+        "random_forest": build_random_forest_regressor(
+            **params["random_forest"], **preprocessing, random_state=seed
+        ),
+    }
+    model_dir = Path(output_dir) / "models" / Path(dataset_config).stem
+    features = train.drop(columns=[CASE_ID, REMAINING_TIME])
+    config = {
+        "dataset": dataset["name"],
+        "time_unit": settings.get("time_unit", "hours"),
+        "seed": seed,
+        "min_length": settings.get("prefixes", {}).get("min_length", 1),
+        "static_attributes": static_attributes,
+        "reassignment_field": reassignment_field,
+        "include_reassignment": reassignment_field is not None,
+        "feature_columns": list(features.columns),
+    }
+    for name, model in models.items():
+        model.fit(features, train[REMAINING_TIME])
+        model_config = {**config, "model_name": name, "hyperparameters": params[name]}
+        save_model(model, model_config, model_dir / f"{name}.joblib")
+    return models
+
+
 def run_pipeline(
     dataset_config: str | Path,
     settings_path: str | Path = DEFAULT_CONFIG,
     output_dir: str | Path = "artifacts",
 ) -> pd.DataFrame:
     """
-    Train and evaluate the mean baseline, Ridge and Random Forest models.
+    Train and evaluate both baselines, Ridge and Random Forest models.
 
     Load the event log, extract prefixes with their remaining time in the
     configured unit and split the cases by start time into training,
@@ -115,12 +178,12 @@ def run_pipeline(
     case identifiers, prefix lengths and remaining times. Reload the saved
     tables and separate the input features from the targets.
 
-    Fit all three models on the reloaded training data. All imputers, encoders
+    Fit all four models on the reloaded training data. All imputers, encoders
     and scalers are fitted exclusively on the training features and reused
     unchanged for validation and test predictions. Negative predictions
     are clipped to zero because remaining time cannot be negative.
 
-    Save the split report, feature tables, predictions, evaluation metrics
+    Save the fitted models, split report, feature tables, predictions, evaluation metrics
     and diagnostic plots to the output folder. Output file names include
     the dataset name.
 
@@ -138,14 +201,8 @@ def run_pipeline(
     dataset = load_config(dataset_config)
     settings = load_config(settings_path)
 
-    seed = load_seed(settings_path)
-    set_seed(seed)
-
     name = dataset["name"]
-    static_attributes = list(dataset.get("static_attributes") or [])
-    reassignment_field = settings["features"].get("reassignment_field")
     output_dir = Path(output_dir)
-
     time_unit = settings.get("time_unit", "hours")
 
     prepare_feature_tables(dataset_config, settings_path, output_dir)
@@ -157,37 +214,18 @@ def run_pipeline(
 
     X = {
         set_name: table.drop(columns=[CASE_ID, REMAINING_TIME])
-        for set_name, table in tables.items()
+        for set_name, table in tables.items() if set_name in EVALUATION_SETS
     }
 
     y = {
         set_name: table[REMAINING_TIME]
-        for set_name, table in tables.items()
+        for set_name, table in tables.items() if set_name in EVALUATION_SETS
     }
 
-    hyperparameters = dataset.get("hyperparameters", {})
-    ridge_params = {**settings["ridge"], **hyperparameters.get("ridge", {})}
-    forest_params = {**settings["random_forest"], **hyperparameters.get("random_forest", {})}
-
-    preprocessing = {
-        "categorical_attributes": static_attributes,
-        "include_reassignment": reassignment_field is not None,
-    }
-
-    models = {
-        "mean_baseline": build_mean_predictor(),
-        "mean_per_last_activity": build_mean_per_last_activity_predictor(activity_col='last_activity'),
-        "ridge": build_ridge_regressor(**ridge_params, **preprocessing),
-        "random_forest": build_random_forest_regressor(**forest_params, 
-                                                       **preprocessing,
-                                                       random_state=seed,
-                                                       )
-    }
-
+    models = fit_and_save_models(dataset_config, settings_path, output_dir, tables["train"])
     results = []
     predictions = []
     for model_name, model in models.items():
-        model.fit(X["train"], y["train"])
         for set_name in EVALUATION_SETS:
             actual = y[set_name].to_numpy(dtype=float)
             predicted = np.clip(model.predict(X[set_name]), 0, None)
@@ -252,11 +290,11 @@ def main() -> None:
             partitions=("train", "validation"),
         )
 
-        best_params, _ = run_search(
-            args.config,
-            args.settings,
-            args.output,
-        )
+        best_params, _ = run_search(args.config, args.settings, args.output)
+
+        name = load_config(args.config)["name"]
+        train = load_feature_table(Path(args.output) / f"features_{name}_train.csv")
+        fit_and_save_models(args.config, args.settings, args.output, train, selected=best_params)
 
         print("Selected hyperparameters:")
         for model_name, params in best_params.items():

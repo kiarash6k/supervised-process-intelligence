@@ -10,6 +10,7 @@ import yaml
 from src import pipeline, tuning
 from src.data_loading import CASE_ID
 from src.features import load_feature_table
+from src.models import load_model
 from src.pipeline import compute_errors, run_pipeline
 from src.prefixes import PREFIX_LENGTH, REMAINING_TIME
 
@@ -212,6 +213,12 @@ def test_pipeline_passes_yaml_parameters(
     assert received["ridge"]["alpha"] == expected_alpha
     assert received["random_forest"]["random_state"] == 73
     expected_forest = {**settings["random_forest"], "max_depth": expected_depth}
+    folder = tmp_path / "models" / "synthetic"
+    forest = load_model(folder / "random_forest.joblib")["config"]
+    ridge = load_model(folder / "ridge.joblib")["config"]
+    assert forest["seed"] == 73
+    assert forest["hyperparameters"] == expected_forest
+    assert ridge["hyperparameters"]["alpha"] == expected_alpha
     for key, value in expected_forest.items():
         assert received["random_forest"][key] == value
 
@@ -273,3 +280,62 @@ def test_tune_on_validation_only(tmp_path, monkeypatch):
         assert (
             rows.loc[rows[key] == chosen, "mae_hours"].item() == rows["mae_hours"].min()
         )
+
+    folder = tmp_path / "models" / "synthetic"
+    train = load_feature_table(tmp_path / "features_synthetic_train.csv")
+    baseline = load_model(folder / "mean_baseline.joblib")["model"]
+    assert baseline.constant_.item() == pytest.approx(train[REMAINING_TIME].mean())
+    activity = load_model(folder / "mean_per_last_activity.joblib")
+    assert activity["config"]["hyperparameters"] == {"activity_col": "last_activity"}
+    reg = activity["model"].named_steps["regressor"]
+    pd.testing.assert_series_equal(
+        reg.activity_means_, train.groupby("last_activity")[REMAINING_TIME].mean()
+    )
+    assert reg.global_mean_ == pytest.approx(train[REMAINING_TIME].mean())
+    for name, params in report["best_params"].items():
+        artifact = load_model(folder / f"{name}.joblib")
+        assert artifact["config"]["hyperparameters"] == params
+        regressor = artifact["model"].named_steps["regressor"]
+        for key, value in params.items():
+            assert regressor.get_params()[key] == value
+
+    # A stale test table must neither be read nor influence selection.
+    stale = tmp_path / "features_synthetic_test.csv"
+    stale.write_text("invalid test data")
+    pipeline.main()
+    assert stale.read_text() == "invalid test data"
+    assert json.loads((tmp_path / "best_params_synthetic.json").read_text()) == report
+    pd.testing.assert_frame_equal(
+        pd.read_csv(tmp_path / "tuning_results_synthetic.csv"), results
+    )
+
+
+def test_saved_models_reproduce_pipeline_predictions(tmp_path):
+    dataset = yaml.safe_load(Path(SYNTHETIC_CONFIG).read_text())
+    predictions_path = tmp_path / "predictions_synthetic.csv"
+    for stem, alpha in [("first", 3.0), ("second", 9.0)]:
+        path = tmp_path / f"{stem}.yaml"
+        dataset["hyperparameters"] = {"ridge": {"alpha": alpha}}
+        path.write_text(yaml.safe_dump(dataset))
+        run_pipeline(path, output_dir=tmp_path)
+        folder = tmp_path / "models" / stem
+        assert {file.stem for file in folder.glob("*.joblib")} == {
+            "mean_baseline", "mean_per_last_activity", "ridge", "random_forest"
+        }
+        predictions = pd.read_csv(predictions_path)
+        table = load_feature_table(tmp_path / "features_synthetic_test.csv")
+        features = table.drop(columns=[CASE_ID, REMAINING_TIME])
+        for file in folder.glob("*.joblib"):
+            artifact = load_model(file)
+            config = artifact["config"]
+            assert config["model_name"] == file.stem
+            assert config["dataset"] == "synthetic"
+            assert config["time_unit"] == "hours"
+            assert config["static_attributes"] == ["customer"]
+            assert config["min_length"] == 1
+            assert config["feature_columns"] == list(features.columns)
+            rows = predictions[(predictions["model"] == file.stem) & (predictions["set"] == "test")]
+            actual = np.clip(artifact["model"].predict(features), 0, None)
+            np.testing.assert_allclose(actual, rows["predicted_hours"])
+    first = load_model(tmp_path / "models" / "first" / "ridge.joblib")
+    assert first["config"]["hyperparameters"]["alpha"] == 3.0
