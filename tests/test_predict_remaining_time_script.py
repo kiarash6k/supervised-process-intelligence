@@ -11,7 +11,6 @@ from src.data_loading import CASE_ID, load_dataset
 from src.features import build_feature_table
 from src.models import build_ridge_regressor, save_model
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATASET_CONFIG = PROJECT_ROOT / "tests" / "data" / "synthetic.yaml"
 # this tests are partially slop
