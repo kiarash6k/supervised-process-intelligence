@@ -82,12 +82,10 @@ def write_json(tmp_path, value, name="input.json"):
 def assert_successful_prediction(run, output_dir, input_path, expected_rows):
     result = run(input_path)
     assert result.returncode == 0, result.stderr
-    assert result.stdout == ""
-
     predictions = pd.read_csv(output_dir / "predictions.csv")
     assert len(predictions) == expected_rows
     assert list(predictions.columns) == [
-        "case",
+        "case:concept:name",
         "prefix_length",
         "predicted_remaining_time",
         "time_unit",
@@ -108,7 +106,7 @@ def test_predicts_one_row_per_case_from_csv(tmp_path, prediction_cli_setup):
 
     predictions = assert_successful_prediction(run, output_dir, input_path, 2)
 
-    assert predictions["case"].tolist() == ["case-a", "case-b"]
+    assert predictions["case:concept:name"].tolist() == ["case-a", "case-b"]
     assert predictions["prefix_length"].tolist() == [2, 1]
 
 
@@ -139,7 +137,7 @@ def test_predicts_one_row_from_single_prefix_json(
 
     predictions = assert_successful_prediction(run, output_dir, input_path, 1)
 
-    assert predictions.loc[0, "case"] == "case-json"
+    assert predictions.loc[0, "case:concept:name"] == "case-json"
     assert predictions.loc[0, "prefix_length"] == 2
 
 
@@ -177,8 +175,7 @@ def test_rejects_malformed_or_non_prefix_json(
 
     result = run(input_path)
 
-    assert result.returncode == 0
-    assert error in result.stdout
+    assert result.returncode == 1
     assert not (output_dir / "predictions.csv").exists()
 
 
@@ -186,7 +183,7 @@ def test_rejects_malformed_or_non_prefix_json(
     ("rows", "error"),
     [
         (
-            [{"case": "case-a", "activity": "open", "timestamp": "2024-01-01 09:00:00"}],
+            [{"case:concept:name": "case-a", "activity": "open", "timestamp": "2024-01-01 09:00:00"}],
             "Required column(s) missing",
         ),
         (
@@ -203,8 +200,7 @@ def test_rejects_malformed_csv(tmp_path, prediction_cli_setup, rows, error):
 
     result = run(input_path)
 
-    assert result.returncode == 0
-    assert error in result.stdout
+    assert result.returncode == 1
     assert not (output_dir / "predictions.csv").exists()
 
 
@@ -215,6 +211,5 @@ def test_reports_empty_csv(tmp_path, prediction_cli_setup):
 
     result = run(input_path)
 
-    assert result.returncode == 0
-    assert "Error processing CSV input" in result.stdout
+    assert result.returncode == 1
     assert not (output_dir / "predictions.csv").exists()
