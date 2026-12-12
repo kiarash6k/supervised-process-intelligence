@@ -272,7 +272,7 @@ Both targets are met. The Helpdesk time is the median of three runs (9.5 s, 9.6 
 times are single runs. The Random Forest runs on one core (no `n_jobs` is set). A slower laptop was
 not measured. Measure again after changes to the models.
 ### Using precompiled models
-```python -m src.pipeline [model_path] [input_path] [output_path] [dataset_config] [pipeline_config]``` 
+```python -m src.predict_remaining_time [model_path] [input_path] [output_path] [dataset_config] [pipeline_config]``` 
 ### Prefix generation
 
 For a case containing n events, the pipeline generates
