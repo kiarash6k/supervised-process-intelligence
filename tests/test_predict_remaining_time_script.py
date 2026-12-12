@@ -1,0 +1,215 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.data_loading import CASE_ID, load_dataset
+from src.features import build_feature_table
+from src.models import build_ridge_regressor, save_model
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DATASET_CONFIG = PROJECT_ROOT / "tests" / "data" / "synthetic.yaml"
+# this tests are partially slop
+@pytest.fixture
+def prediction_cli_setup(tmp_path):
+    log = load_dataset(DATASET_CONFIG)
+    prefixes = pd.DataFrame([
+        {
+            CASE_ID: case_id,
+            "events": case.drop(columns=[CASE_ID]).to_dict(orient="records"),
+            "prefix_length": len(case),
+        }
+        for case_id, case in log.groupby(CASE_ID, sort=False)
+    ])
+    features = build_feature_table(
+        prefixes,
+        static_attributes=["customer"],
+        time_unit="hours",
+    )
+    model = build_ridge_regressor(alpha=1.0, categorical_attributes=["customer"])
+    model.fit(features, np.arange(1, len(features) + 1, dtype=float))
+
+    model_path = tmp_path / "model.joblib"
+    save_model(model, {"model_name": "test_ridge"}, model_path)
+    output_dir = tmp_path / "output"
+    pipeline_config = tmp_path / "pipeline.yaml"
+    pipeline_config.write_text(
+        "time_unit: hours\nfeatures:\n  reassignment_field: null\n",
+        encoding="utf-8",
+    )
+
+    def run(input_path):
+        return subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "src.predict_remaining_time",
+                str(model_path),
+                str(input_path),
+                str(output_dir),
+                str(DATASET_CONFIG),
+                str(pipeline_config),
+            ],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    return run, output_dir
+
+
+def event(case_id="case-json", activity="open", timestamp="2024-01-01 09:00:00"):
+    return {
+        "case": case_id,
+        "activity": activity,
+        "timestamp": timestamp,
+        "resource": "agent-1",
+        "customer": "customer-1",
+    }
+
+
+def write_json(tmp_path, value, name="input.json"):
+    path = tmp_path / name
+    path.write_text(json.dumps(value), encoding="utf-8")
+    return path
+
+
+def assert_successful_prediction(run, output_dir, input_path, expected_rows):
+    result = run(input_path)
+    assert result.returncode == 0, result.stderr
+    predictions = pd.read_csv(output_dir / "predictions.csv")
+    assert len(predictions) == expected_rows
+    assert list(predictions.columns) == [
+        "case:concept:name",
+        "prefix_length",
+        "predicted_remaining_time",
+        "time_unit",
+    ]
+    assert predictions["predicted_remaining_time"].notna().all()
+    assert set(predictions["time_unit"]) == {"hours"}
+    return predictions
+
+
+def test_predicts_one_row_per_case_from_csv(tmp_path, prediction_cli_setup):
+    run, output_dir = prediction_cli_setup
+    input_path = tmp_path / "events.csv"
+    pd.DataFrame([
+        event("case-a", "open", "2024-01-01 09:00:00"),
+        event("case-a", "review", "2024-01-01 10:00:00"),
+        event("case-b", "open", "2024-01-02 09:00:00"),
+    ]).to_csv(input_path, index=False)
+
+    predictions = assert_successful_prediction(run, output_dir, input_path, 2)
+
+    assert predictions["case:concept:name"].tolist() == ["case-a", "case-b"]
+    assert predictions["prefix_length"].tolist() == [2, 1]
+
+
+@pytest.mark.parametrize(
+    "json_value",
+    [
+        [event(), event(activity="review", timestamp="2024-01-01 10:00:00")],
+        {
+            "events": [
+                event(),
+                event(activity="review", timestamp="2024-01-01 10:00:00"),
+            ]
+        },
+        {
+            "prefix": [
+                event(),
+                event(activity="review", timestamp="2024-01-01 10:00:00"),
+            ]
+        },
+    ],
+    ids=["event-list", "events-wrapper", "prefix-wrapper"],
+)
+def test_predicts_one_row_from_single_prefix_json(
+    tmp_path, prediction_cli_setup, json_value
+):
+    run, output_dir = prediction_cli_setup
+    input_path = write_json(tmp_path, json_value)
+
+    predictions = assert_successful_prediction(run, output_dir, input_path, 1)
+
+    assert predictions.loc[0, "case:concept:name"] == "case-json"
+    assert predictions.loc[0, "prefix_length"] == 2
+
+
+@pytest.mark.parametrize(
+    ("content", "error"),
+    [
+        ("{not valid json", "Error processing JSON input"),
+        ('"not an event or prefix"', "JSON must contain"),
+        ('{"events": []}', "JSON prefix must contain at least one event"),
+        (json.dumps([event(), {"activity": "missing case ID"}]), "missing"),
+        (
+            json.dumps([event(), event("different-case", "review")]),
+            "one single prefix/case",
+        ),
+        (
+            json.dumps([event(timestamp="not-a-timestamp")]),
+            "cannot be parsed",
+        ),
+    ],
+    ids=[
+        "invalid-json-syntax",
+        "json-scalar",
+        "empty-prefix",
+        "missing-required-field",
+        "multiple-cases",
+        "invalid-timestamp",
+    ],
+)
+def test_rejects_malformed_or_non_prefix_json(
+    tmp_path, prediction_cli_setup, content, error
+):
+    run, output_dir = prediction_cli_setup
+    input_path = tmp_path / "invalid.json"
+    input_path.write_text(content, encoding="utf-8")
+
+    result = run(input_path)
+
+    assert result.returncode == 1
+    assert not (output_dir / "predictions.csv").exists()
+
+
+@pytest.mark.parametrize(
+    ("rows", "error"),
+    [
+        (
+            [{"case:concept:name": "case-a", "activity": "open", "timestamp": "2024-01-01 09:00:00"}],
+            "Required column(s) missing",
+        ),
+        (
+            [event(timestamp="not-a-timestamp")],
+            "cannot be parsed",
+        ),
+    ],
+    ids=["missing-required-column", "invalid-timestamp"],
+)
+def test_rejects_malformed_csv(tmp_path, prediction_cli_setup, rows, error):
+    run, output_dir = prediction_cli_setup
+    input_path = tmp_path / "invalid.csv"
+    pd.DataFrame(rows).to_csv(input_path, index=False)
+
+    result = run(input_path)
+
+    assert result.returncode == 1
+    assert not (output_dir / "predictions.csv").exists()
+
+
+def test_reports_empty_csv(tmp_path, prediction_cli_setup):
+    run, output_dir = prediction_cli_setup
+    input_path = tmp_path / "empty.csv"
+    input_path.write_text("", encoding="utf-8")
+
+    result = run(input_path)
+
+    assert result.returncode == 1
+    assert not (output_dir / "predictions.csv").exists()
