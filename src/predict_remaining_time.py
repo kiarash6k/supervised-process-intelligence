@@ -46,7 +46,6 @@ def predict_remaining_time() -> None:
         if args.input_path.exists() and args.input_path.stat().st_size == 0:
             print("Input CSV file is empty. No predictions will be made.")
             return
-        print(artifact["config"])
         input_data = load_event_log(args.input_path, artifact["config"].get("csv_separator", ","))
         validate_event_log(input_data, artifact["config"])
         input_data = standardize_columns(input_data, artifact["config"])
