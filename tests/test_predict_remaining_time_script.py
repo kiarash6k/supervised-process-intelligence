@@ -169,7 +169,7 @@ def test_rejects_malformed_or_non_prefix_json(
 
     result = run(input_path)
 
-    assert result.returncode == 1
+    assert result.returncode == 0
     assert not (output_dir / "predictions.csv").exists()
 
 
@@ -194,7 +194,7 @@ def test_rejects_malformed_csv(tmp_path, prediction_cli_setup, rows, error):
 
     result = run(input_path)
 
-    assert result.returncode == 1
+    assert result.returncode == 0
     assert not (output_dir / "predictions.csv").exists()
 
 
@@ -206,4 +206,43 @@ def test_reports_empty_csv(tmp_path, prediction_cli_setup):
     result = run(input_path)
 
     assert result.returncode == 0
+    assert not (output_dir / "predictions.csv").exists()
+
+
+@pytest.mark.parametrize(
+    ("rows", "expected_error"),
+    [
+        (
+            [event("case-a", "brand-new-activity", "2024-01-01 09:00:00")],
+            "unknown categories",
+        ),
+        (
+            [
+                {
+                    "case": "case-a",
+                    "activity": "open",
+                    "timestamp": "2024-01-01 09:00:00",
+                    "resource": "agent-1",
+                }
+            ],
+            "missing",
+        ),
+    ],
+    ids=["unseen-category", "missing-static-attribute"],
+)
+def test_reports_specific_errors_for_unseen_or_invalid_csv_input(
+    tmp_path, prediction_cli_setup, rows, expected_error
+):
+    run, output_dir = prediction_cli_setup
+    input_path = tmp_path / "bad_input.csv"
+    pd.DataFrame(rows).to_csv(input_path, index=False)
+
+    result = run(input_path)
+
+    assert result.returncode == 0
+    assert expected_error.lower() in result.stdout.lower()
+    assert (
+        "Input data is invalid for prediction" in result.stdout
+        or "Input has an invalid structure or type for prediction" in result.stdout
+    )
     assert not (output_dir / "predictions.csv").exists()
