@@ -40,30 +40,17 @@ def predict_remaining_time() -> None:
         type=Path,
         help="Directory where predictions will be saved.",
     )
-    parser.add_argument(
-        "dataset_config",
-        type=Path,
-        help="Dataset YAML configuration.",
-    )
-    parser.add_argument(
-        "pipeline_config",
-        type=Path,
-        help="Pipeline YAML configuration.",
-    )
     args = parser.parse_args()
     artifact = load_model(Path(args.model_path))
 
-    pipeline_settings = load_config(args.pipeline_config)
-    dataset = load_config(args.dataset_config)
-
     if args.input_path.suffix == ".csv":
-        input_data = load_event_log(args.input_path)
-        validate_event_log(input_data, dataset)
-        input_data = standardize_columns(input_data, dataset)
-        input_data = parse_timestamps(input_data, dataset)
+        input_data = load_event_log(args.input_path, artifact["config"].get("csv_separator", ","))
+        validate_event_log(input_data, artifact["config"])
+        input_data = standardize_columns(input_data, artifact["config"])
+        input_data = parse_timestamps(input_data, artifact["config"])
         input_data = sort_events(input_data)
 
-        static_attributes = list(dataset.get("static_attributes") or [])
+        static_attributes = artifact["config"].get("static_attributes") or []
         prefixes = pd.DataFrame(
             [
                 {
@@ -99,15 +86,15 @@ def predict_remaining_time() -> None:
             raise ValueError("Every JSON prefix event must be an object.")
 
         input_data = pd.DataFrame(events)
-        validate_event_log(input_data, dataset)
-        input_data = standardize_columns(input_data, dataset)
-        input_data = parse_timestamps(input_data, dataset)
+        validate_event_log(input_data, artifact["config"])
+        input_data = standardize_columns(input_data, artifact["config"])
+        input_data = parse_timestamps(input_data, artifact["config"])
         input_data = sort_events(input_data)
 
         if input_data[CASE_ID].nunique() != 1:
             raise ValueError("JSON input must describe one single prefix/case.")
 
-        static_attributes = list(dataset.get("static_attributes") or [])
+        static_attributes = list(artifact["config"].get("static_attributes") or [])
         case_id = input_data[CASE_ID].iloc[0]
         prefixes = pd.DataFrame(
             [
@@ -124,18 +111,17 @@ def predict_remaining_time() -> None:
     else:
         print("Unrecognized input file type. Only CSV and JSON are supported.")
         return
-
+    time_unit = artifact["config"]["time_unit"]
     features = build_feature_table(
         prefixes,
         static_attributes=static_attributes,
-        time_unit=pipeline_settings["time_unit"],
-        reassignment_field=pipeline_settings["features"].get("reassignment_field"),
+        time_unit=time_unit,
+        reassignment_field=artifact["config"]["features"].get("reassignment_field"),
     )
 
-    results = artifact["model"].predict(features)
+    results = artifact["model"].predict(features).clip(min=0)
     results_df = prefixes[[CASE_ID, "prefix_length"]].copy()
     results_df["predicted_remaining_time"] = results
-    results_df["time_unit"] = pipeline_settings["time_unit"]
     output_file = Path(args.output_dir) / "predictions.csv"
     output_file.parent.mkdir(parents=True, exist_ok=True)
     results_df.to_csv(output_file, index=False)
