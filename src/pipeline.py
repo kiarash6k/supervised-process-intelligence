@@ -155,6 +155,7 @@ def fit_and_save_models(
         "reassignment_field": reassignment_field,
         "include_reassignment": reassignment_field is not None,
         "feature_columns": list(features.columns),
+        "timestamp_format": dataset.get("timestamp_format"),
     }
     for name, model in models.items():
         model.fit(features, train[REMAINING_TIME])
