@@ -20,7 +20,7 @@ from src.models import load_model
 def predict_remaining_time() -> None:
     """
     Predict the remaining time of cases in a log using trained models.
-    The approach is dumb and chud we would have to fix it later
+    The approach is dumb and chud
     """
     parser = argparse.ArgumentParser(
         description="Predict the remaining time of cases in a log using trained models."
@@ -44,7 +44,9 @@ def predict_remaining_time() -> None:
     artifact = load_model(Path(args.model_path))
 
     if args.input_path.suffix == ".csv":
+        print(artifact["config"])
         input_data = load_event_log(args.input_path, artifact["config"].get("csv_separator", ","))
+
         validate_event_log(input_data, artifact["config"])
         input_data = standardize_columns(input_data, artifact["config"])
         input_data = parse_timestamps(input_data, artifact["config"])
