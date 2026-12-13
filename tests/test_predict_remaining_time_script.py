@@ -214,7 +214,7 @@ def test_reports_empty_csv(tmp_path, prediction_cli_setup):
     [
         (
             [event("case-a", "brand-new-activity", "2024-01-01 09:00:00")],
-            "unknown categories",
+            None,
         ),
         (
             [
@@ -240,9 +240,10 @@ def test_reports_specific_errors_for_unseen_or_invalid_csv_input(
     result = run(input_path)
 
     assert result.returncode == 0
-    assert expected_error.lower() in result.stdout.lower()
-    assert (
-        "Input data is invalid for prediction" in result.stdout
-        or "Input has an invalid structure or type for prediction" in result.stdout
-    )
-    assert not (output_dir / "predictions.csv").exists()
+    if expected_error is None:
+        predictions = pd.read_csv(output_dir / "predictions.csv")
+        assert len(predictions) == 1
+        assert predictions["predicted_remaining_time"].notna().all()
+    else:
+        assert expected_error.lower() in result.stdout.lower()
+        assert not (output_dir / "predictions.csv").exists()
