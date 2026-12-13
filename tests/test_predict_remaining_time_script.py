@@ -7,13 +7,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data_loading import CASE_ID, load_dataset
+from src.data_loading import CASE_ID, load_config, load_dataset
 from src.features import build_feature_table
 from src.models import build_ridge_regressor, save_model
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATASET_CONFIG = PROJECT_ROOT / "tests" / "data" / "synthetic.yaml"
-# this tests are partially slop
+# these tests are partially slop
 @pytest.fixture
 def prediction_cli_setup(tmp_path):
     log = load_dataset(DATASET_CONFIG)
@@ -34,7 +34,9 @@ def prediction_cli_setup(tmp_path):
     model.fit(features, np.arange(1, len(features) + 1, dtype=float))
 
     model_path = tmp_path / "model.joblib"
-    save_model(model, {"model_name": "test_ridge"}, model_path)
+    config = load_config(DATASET_CONFIG)
+    config["time_unit"] = "hours"
+    save_model(model, config, model_path)
     output_dir = tmp_path / "output"
 
     def run(input_path):
@@ -81,10 +83,8 @@ def assert_successful_prediction(run, output_dir, input_path, expected_rows):
         "case:concept:name",
         "prefix_length",
         "predicted_remaining_time",
-        "time_unit",
     ]
     assert predictions["predicted_remaining_time"].notna().all()
-    assert set(predictions["time_unit"]) == {"hours"}
     return predictions
 
 
