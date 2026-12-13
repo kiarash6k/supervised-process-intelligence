@@ -36,11 +36,6 @@ def prediction_cli_setup(tmp_path):
     model_path = tmp_path / "model.joblib"
     save_model(model, {"model_name": "test_ridge"}, model_path)
     output_dir = tmp_path / "output"
-    pipeline_config = tmp_path / "pipeline.yaml"
-    pipeline_config.write_text(
-        "time_unit: hours\nfeatures:\n  reassignment_field: null\n",
-        encoding="utf-8",
-    )
 
     def run(input_path):
         return subprocess.run(
@@ -51,8 +46,6 @@ def prediction_cli_setup(tmp_path):
                 str(model_path),
                 str(input_path),
                 str(output_dir),
-                str(DATASET_CONFIG),
-                str(pipeline_config),
             ],
             cwd=PROJECT_ROOT,
             capture_output=True,
@@ -211,5 +204,5 @@ def test_reports_empty_csv(tmp_path, prediction_cli_setup):
 
     result = run(input_path)
 
-    assert result.returncode == 1
+    assert result.returncode == 0
     assert not (output_dir / "predictions.csv").exists()
