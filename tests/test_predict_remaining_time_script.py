@@ -82,8 +82,8 @@ def assert_successful_prediction(run, output_dir, input_path, expected_rows):
     assert list(predictions.columns) == [
         "case:concept:name",
         "prefix_length",
+        "time_unit",
         "predicted_remaining_time",
-        "time_unit"
     ]
     assert predictions["predicted_remaining_time"].notna().all()
     return predictions
