@@ -124,6 +124,7 @@ def predict_remaining_time() -> None:
 
     results = artifact["model"].predict(features).clip(min=0)
     results_df = prefixes[[CASE_ID, "prefix_length"]].copy()
+    results_df["time_unit"] = time_unit
     results_df["predicted_remaining_time"] = results
     output_file = Path(args.output_dir) / "predictions.csv"
     output_file.parent.mkdir(parents=True, exist_ok=True)
