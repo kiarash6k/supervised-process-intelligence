@@ -26,7 +26,7 @@ document). Use the configuration `config/rabobank.yaml` instead of `config/helpd
     python -m src.pipeline config/rabobank.yaml
 
 The file has no resource column, so the column "Assignment Group" (the team) is used as the
-resource. The pipeline takes about one minute and 2.5 GB of memory on a laptop.
+resource. The pipeline takes about 4 minutes and 2 GB of memory on a laptop (see [Runtime](#runtime)).
 The git ignore file keeps the raw log out of the repository.
 
 A new log needs only a new configuration file. If a CSV file uses another separator than
@@ -120,6 +120,11 @@ The same command also writes these test-set evaluation files:
 
 Use `results_<name>.csv` for metrics across all prefix lengths.
 ### Mean values for activities in datasets
+These tables describe the whole data sets: each value is the mean remaining time of all prefixes with
+that last activity, from the training, validation **and test** sets (without the removed unfinished
+cases). They are for description only. No model uses them; the activity baseline computes its means
+from the training prefixes only.
+
 #### Helpdesk
 |last_activity        |remaining_time (hours)    |
 |---------------------|------------------|
@@ -212,22 +217,24 @@ Please put the found hyperparameters into the corresponding configuration file t
 
 The following values come from `results_helpdesk.csv` and `results_rabobank.csv`
 with seed 42. Each prefix has equal weight. Both metrics are in hours and
-lower values are better.
+lower values are better. "Activity" is the mean per last activity baseline. On another platform,
+for example in Docker, the Random Forest values can differ by about 0.1 h.
 
-| Dataset | Split | Prefixes | Mean MAE | Mean RMSE | Ridge MAE | Ridge RMSE | Forest MAE | Forest RMSE |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Helpdesk | validation | 2,127 | 208.52 | 263.74 | 164.04 | 192.71 | 156.68 | 187.26 |
-| Helpdesk | test | 2,695 | 303.09 | 358.43 | 172.76 | 198.85 | 149.45 | 179.27 |
-| Rabobank | validation | 45,295 | 159.08 | 167.98 | 132.72 | 163.23 | 113.51 | 174.43 |
-| Rabobank | test | 51,432 | 158.46 | 168.04 | 134.04 | 165.17 | 116.23 | 181.23 |
+| Dataset | Split | Prefixes | Mean MAE | Mean RMSE | Activity MAE | Activity RMSE | Ridge MAE | Ridge RMSE | Forest MAE | Forest RMSE |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Helpdesk | validation | 2,127 | 208.52 | 263.74 | 200.06 | 247.61 | 164.04 | 192.71 | 156.52 | 187.30 |
+| Helpdesk | test | 2,695 | 303.09 | 358.43 | 277.90 | 319.74 | 172.76 | 198.85 | 147.42 | 177.99 |
+| Rabobank | validation | 45,295 | 159.08 | 167.98 | 149.71 | 175.07 | 132.72 | 163.21 | 117.61 | 164.16 |
+| Rabobank | test | 51,432 | 158.46 | 168.04 | 149.37 | 175.64 | 134.04 | 165.16 | 118.29 | 163.85 |
 
-Random Forest achieved the lowest test MAE on both datasets and the lowest
-test RMSE on Helpdesk. On Rabobank, Ridge achieved the lowest test RMSE
-(165.17 h), followed by the mean baseline (168.04 h) and Random Forest (181.23 h).
+Random Forest achieved the lowest test MAE and test RMSE on both datasets. On Rabobank its RMSE
+(163.85 h) is only slightly lower than that of Ridge (165.16 h) and the mean baseline (168.04 h).
+The activity baseline has a lower test MAE than the mean baseline on both datasets, but a higher
+test RMSE on Rabobank (175.64 h).
 
 The Rabobank test results vary by prefix length. At length 2, Random Forest
-had a lower RMSE than the baseline (137.52 vs 174.31 h). At length 10,
-the order reversed (220.78 vs 163.07 h). These groups contain different
+had a lower RMSE than the mean baseline (133.59 vs 174.31 h). At length 10,
+the order reversed (199.44 vs 163.07 h). These groups contain different
 sets of cases because only longer cases reach length 10.
 
 ### Random seed
@@ -272,7 +279,41 @@ Both targets are met. The Helpdesk time is the median of three runs (9.5 s, 9.6 
 times are single runs. The Random Forest runs on one core (no `n_jobs` is set). A slower laptop was
 not measured. Measure again after changes to the models.
 ### Using precompiled models
-```python -m src.predict_remaining_time [model_path] [input_path] [output_path]``` 
+
+Run the pipeline first, it saves the models under `artifacts/models/`. A saved model then predicts the
+remaining time of running cases. The arguments are the model file, the input file (`.csv` or `.json`,
+in lower case) and the output **folder**:
+
+    python -m src.predict_remaining_time <model file> <input file> <output folder>
+
+A CSV log gives one prediction per case, every case is treated as running:
+
+    python -m src.predict_remaining_time artifacts/models/helpdesk/random_forest.joblib tests/data/test_multiple_helpdesk_cases.csv artifacts
+
+A JSON file describes one running case as the list of its events:
+
+    python -m src.predict_remaining_time artifacts/models/helpdesk/random_forest.joblib tests/data/test_helpdesk_case.json artifacts
+
+```json
+[
+  {"Case ID": "Case 1", "Activity": "Assign seriousness", "Resource": "Value 1",
+   "Complete Timestamp": "2012/10/09 14:50:17.000", "customer": "Value 1", "product": "Value 1",
+   "responsible_section": "Value 1", "support_section": "Value 1"}
+]
+```
+
+The result is written to `predictions.csv` in the output folder, with the case, the number of events,
+the time unit and the predicted remaining time. For invalid input the script prints a message and
+writes no predictions.
+
+The input must come from the same dataset as the model, with the same column names (JSON keys) and date
+format:
+
+- Helpdesk models: `Case ID`, `Activity`, `Resource`, `Complete Timestamp` (`2012/10/09 14:50:17.000`),
+  `customer`, `product`, `responsible_section`, `support_section`. CSV separator `,`.
+- Rabobank models (`artifacts/models/rabobank/`): `Incident ID`, `IncidentActivity_Type`, `DateStamp`
+  (`05-02-2014 09:00:00`, day first), `Assignment Group`. CSV separator `;`.
+
 ### Prefix generation
 
 For a case containing n events, the pipeline generates
