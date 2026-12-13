@@ -6,7 +6,6 @@ import pandas as pd
 
 from src.data_loading import (
     CASE_ID,
-    load_config,
     load_event_log,
     parse_timestamps,
     sort_events,
