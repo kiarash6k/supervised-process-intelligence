@@ -149,7 +149,7 @@ def fit_and_save_models(
         "dataset": dataset["name"],
         "time_unit": settings.get("time_unit", "hours"),
         "seed": seed,
-        "columns": list(dataset["columns"]),
+        "columns": dataset["columns"],
         "min_length": settings.get("prefixes", {}).get("min_length", 1),
         "static_attributes": static_attributes,
         "reassignment_field": reassignment_field,

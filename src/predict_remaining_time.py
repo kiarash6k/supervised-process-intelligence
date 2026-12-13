@@ -118,7 +118,7 @@ def predict_remaining_time() -> None:
         prefixes,
         static_attributes=static_attributes,
         time_unit=time_unit,
-        reassignment_field=artifact["config"]["features"].get("reassignment_field"),
+        reassignment_field=artifact["config"].get("reassignment_field"),
     )
 
     results = artifact["model"].predict(features).clip(min=0)
