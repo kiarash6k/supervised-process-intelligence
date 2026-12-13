@@ -149,15 +149,19 @@ def fit_and_save_models(
         "dataset": dataset["name"],
         "time_unit": settings.get("time_unit", "hours"),
         "seed": seed,
+        "columns": dataset["columns"],
         "min_length": settings.get("prefixes", {}).get("min_length", 1),
         "static_attributes": static_attributes,
         "reassignment_field": reassignment_field,
         "include_reassignment": reassignment_field is not None,
         "feature_columns": list(features.columns),
+        "timestamp_format": dataset.get("timestamp_format"),
     }
     for name, model in models.items():
         model.fit(features, train[REMAINING_TIME])
         model_config = {**config, "model_name": name, "hyperparameters": params[name]}
+        if "csv_separator" in dataset:
+            model_config["csv_separator"] = dataset["csv_separator"]
         save_model(model, model_config, model_dir / f"{name}.joblib")
     return models
 

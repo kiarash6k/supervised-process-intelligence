@@ -1,0 +1,22 @@
+[
+  {
+    "Case ID": "Case 1",
+    "Activity": "Assign seriousness",
+    "Resource": "Value 1",
+    "Complete Timestamp": "2012/10/09 14:50:17.000",
+    "customer": "Value 1",
+    "product": "Value 1",
+    "responsible_section": "Value 1",
+    "support_section": "Value 1"
+  },
+  {
+    "Case ID": "Case 1",
+    "Activity": "Take in charge ticket",
+    "Resource": "Value 2",
+    "Complete Timestamp": "2012/10/12 15:02:56.000",
+    "customer": "Value 1",
+    "product": "Value 1",
+    "responsible_section": "Value 1",
+    "support_section": "Value 1"
+  }
+]
