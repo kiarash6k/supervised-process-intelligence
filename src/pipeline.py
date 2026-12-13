@@ -149,7 +149,6 @@ def fit_and_save_models(
         "dataset": dataset["name"],
         "time_unit": settings.get("time_unit", "hours"),
         "seed": seed,
-        "csv_separator": dataset["csv_separator"],
         "columns": dataset["columns"],
         "min_length": settings.get("prefixes", {}).get("min_length", 1),
         "static_attributes": static_attributes,
@@ -160,6 +159,8 @@ def fit_and_save_models(
     for name, model in models.items():
         model.fit(features, train[REMAINING_TIME])
         model_config = {**config, "model_name": name, "hyperparameters": params[name]}
+        if "csv_separator" in dataset:
+            model_config["csv_separator"] = dataset["csv_separator"]
         save_model(model, model_config, model_dir / f"{name}.joblib")
     return models
 
