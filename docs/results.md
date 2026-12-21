@@ -127,3 +127,136 @@ The test set is reserved exclusively for final evaluation.
 - Final performance is reported using MAE and RMSE.
 
 See also the [assessment note](test-set-isolation.md).
+
+## Model interpretability
+
+Ridge Regression was selected for the feature importance analysis because
+its predictions can be directly interpreted through its coefficients.
+
+The coefficients are extracted from the fitted models using `src/explain.py`.
+Feature names are obtained from the fitted preprocessor to preserve the
+mapping between the transformed features and their corresponding coefficients.
+No additional model fitting is performed.
+
+The complete results are stored in:
+
+- `artifacts/feature_importance_ridge_helpdesk.csv`
+- `artifacts/feature_importance_ridge_rabobank.csv`
+
+The tables can be reproduced from the saved models by running:
+
+```bash
+python -m src.explain
+```
+
+### Interpretation of coefficients
+
+Ridge Regression predicts the remaining time as a linear combination of
+the transformed input features:
+
+$$
+\hat{y} = \beta_0 + \sum_{j=1}^{p} \beta_j x_j
+$$
+
+A positive coefficient increases the predicted remaining time as the
+corresponding feature increases, while a negative coefficient decreases
+it, holding all other transformed features constant.
+
+Numeric features and activity counts are scaled using `StandardScaler`.
+Their coefficients therefore represent the change in predicted remaining
+time in hours associated with an increase of one training-set standard
+deviation in the respective feature.
+
+Categorical features are one-hot encoded. Their coefficients represent
+the contribution of the corresponding category to the prediction when
+its indicator is active. The difference between two coefficients of the
+same categorical feature describes the change in prediction when switching
+between these categories, holding the remaining features constant.
+
+Features are ranked by the absolute magnitude of their coefficients.
+The original signs are retained to indicate the direction of their
+contribution.
+
+### Helpdesk
+
+The fitted Ridge model contains 377 transformed features and uses
+a regularization parameter of alpha = 100.
+
+The five largest coefficients by absolute magnitude are:
+
+| Feature | Coefficient (h) | Absolute coefficient (h) |
+|---|---:|---:|
+| `numeric__elapsed_time` | -160.49 | 160.49 |
+| `category__customer_Value 92` | 72.20 | 72.20 |
+| `category__customer_Value 28` | 51.80 | 51.80 |
+| `category__customer_Value 11` | -50.56 | 50.56 |
+| `category__customer_Value 66` | 46.12 | 46.12 |
+
+Elapsed time has the largest absolute coefficient. An increase of one
+standard deviation in elapsed time (215.20 h) decreases the predicted
+remaining time by 160.49 h, holding the other features constant.
+This is consistent with the expectation that cases which have already
+progressed further may require less time to complete.
+
+Customer-specific features also contribute substantially to the
+predictions. For example, the difference between the coefficients of
+`Value 92` and `Value 11` is 122.76 h. For otherwise identical feature
+values, the model predicts a longer remaining time for the former.
+
+The coefficients of `time_since_previous` (-7.88 h) and `prefix_length`
+(-6.81 h) are considerably smaller. Among these temporal and progress
+features, the model assigns the largest weight to elapsed time.
+
+### Rabobank
+
+The fitted Ridge model contains 86 transformed features and uses
+a regularization parameter of alpha = 0.1.
+
+The five largest coefficients by absolute magnitude are:
+
+| Feature | Coefficient (h) | Absolute coefficient (h) |
+|---|---:|---:|
+| `category__last_activity_alert stage 1` | 1124.98 | 1124.98 |
+| `category__last_activity_OO Response` | 543.90 | 543.90 |
+| `category__last_activity_Resolved` | -405.23 | 405.23 |
+| `category__last_activity_Affected CI Change` | 281.14 | 281.14 |
+| `category__last_activity_Problem Workaround` | -242.76 | 242.76 |
+
+All five features correspond to the last observed activity.
+The model assigns positive coefficients to activities such as
+`alert stage 1` and `OO Response`, whereas `Resolved` has a large
+negative coefficient. This indicates that the current process state
+plays an important role in the model's predictions.
+
+However, some activities with large coefficients occur infrequently.
+Among the 286,231 training prefixes, only 113 end with `alert stage 1`
+and 29 with `OO Response`. Their coefficients should therefore be
+interpreted with caution, as they are estimated from relatively few
+observations.
+
+In contrast to Helpdesk, elapsed time has a positive coefficient
+(44.61 h). An increase of one standard deviation in elapsed time
+(388.04 h) increases the predicted remaining time by 44.61 h,
+holding the other features constant. One possible explanation is that
+long-running cases also tend to require more time to complete.
+
+### Limitations
+
+The coefficient analysis describes how the fitted models use the
+available features. It does not establish causal relationships.
+
+Several factors limit the interpretation of coefficient magnitudes:
+
+- Numeric features are standardized, whereas one-hot encoded features
+  remain binary. Their coefficient magnitudes are therefore not directly
+  comparable as measures of feature importance.
+- Correlated features, such as elapsed time, prefix length and activity
+  counts, can share predictive information. Ridge regularization can
+  distribute their weights across multiple coefficients.
+- Rare categories may have large coefficients while contributing to
+  relatively few predictions.
+- The two models use different regularization parameters, which limits
+  the direct comparison of coefficient magnitudes across datasets.
+
+Consequently, a large absolute coefficient does not necessarily imply
+a large contribution to the overall predictive accuracy.
