@@ -1,4 +1,4 @@
-"""Tests for validation-only hyperparameter search."""
+"""Tests for training metrics and validation-based hyperparameter selection."""
 
 import json
 
@@ -38,11 +38,46 @@ def test_selection_metric(metric, winner):
     assert scores.loc[3, "rmse_days"] == pytest.approx(np.sqrt(18))
 
 
+def test_training_errors_for_each_candidate():
+    _, rows = constant_search("mae", [0, 3])
+    scores = rows.set_index("constant")
+    # Training targets are 4 and 5.
+    assert scores.loc[0, "train_mae_days"] == pytest.approx(4.5)
+    assert scores.loc[0, "train_rmse_days"] == pytest.approx(np.sqrt(20.5))
+    assert scores.loc[3, "train_mae_days"] == pytest.approx(1.5)
+    assert scores.loc[3, "train_rmse_days"] == pytest.approx(np.sqrt(2.5))
+
+
+@pytest.mark.parametrize("metric", ["mae", "rmse"])
+def test_training_errors_do_not_determine_winner(metric):
+    # Predicting 5 fits training targets better, but 3 wins on both validation metrics.
+    best, rows = constant_search(metric, [5, 3])
+    scores = rows.set_index("constant")
+    assert scores[f"train_{metric}_days"].idxmin() == 5
+    assert scores[f"{metric}_days"].idxmin() == 3
+    assert best == {"constant": 3}
+
+
+def test_each_candidate_is_fitted_once(monkeypatch):
+    original_fit = DummyRegressor.fit
+    fitted = []
+
+    def counted_fit(self, *args, **kwargs):
+        fitted.append(self.constant)
+        return original_fit(self, *args, **kwargs)
+
+    monkeypatch.setattr(DummyRegressor, "fit", counted_fit)
+    constant_search("mae", [0, 3, 5])
+    assert sorted(fitted) == [0, 3, 5]
+
+
 def test_tie_keeps_first_candidate():
     # Clipping makes both predictions zero.
     best, rows = constant_search("mae", [-2, 0])
     assert best == {"constant": -2}
     np.testing.assert_allclose(rows["mae_days"], [3, 3])
+    np.testing.assert_allclose(rows["train_mae_days"], [4.5, 4.5])
+    np.testing.assert_allclose(rows["train_rmse_days"], np.sqrt(20.5))
 
 
 def test_unsupported_metric():
@@ -96,6 +131,7 @@ def test_saved_reports(search_files):
     best, rows = run_search(*search_files)
     folder = search_files[2]
     saved = pd.read_csv(folder / "tuning_results_synthetic.csv")
+    assert np.isfinite(saved[["train_mae_hours", "train_rmse_hours"]]).all().all()
     pd.testing.assert_frame_equal(saved, rows, check_dtype=False)
     report = json.loads((folder / "best_params_synthetic.json").read_text())
     assert report == {

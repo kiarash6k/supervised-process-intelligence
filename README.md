@@ -91,6 +91,11 @@ Run the pipeline first, then:
 - [Prediction](docs/prediction.md): CSV and JSON input for the prediction script
 - [API documentation](https://kiarash6k.github.io/supervised-process-intelligence/), generated with pdoc
 
+The comparison of training and validation errors, the influence of
+hyperparameters and the analysis of potential overfitting and
+underfitting are documented in
+[Overfitting and underfitting analysis](docs/results.md#overfitting-and-underfitting-analysis-req-f29-req-f37).
+
 ## Docker
 
 Build the image:

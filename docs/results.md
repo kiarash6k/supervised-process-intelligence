@@ -115,6 +115,149 @@ from the training prefixes only.
 |Vendor Reference Change|442.3136877394636 |
 |alert stage 1        |805.4970280235989 |
 
+## Overfitting and underfitting analysis
+
+Training and validation MAE and RMSE were computed for every
+hyperparameter configuration during the grid search. Each candidate
+was fitted once on the training set and evaluated on both sets.
+Only validation MAE was used for hyperparameter selection.
+The test set was excluded from the search.
+
+For each dataset, three Ridge Regression and 24 Random Forest
+configurations were evaluated using seed 42. The complete results
+are available in `artifacts/tuning_results_helpdesk.csv` and
+`artifacts/tuning_results_rabobank.csv`.
+
+The generalization gap is defined as the difference between the
+validation error and the training error:
+
+$$
+\mathrm{Gap} = \mathrm{Error}_{validation} - \mathrm{Error}_{train}
+$$
+
+A positive gap indicates a higher error on the validation set.
+A large positive gap can indicate overfitting, whereas high errors
+on both sets can indicate underfitting. Differences in the distributions
+of the two sets also influence the gap.
+
+### Selected configurations
+
+The following table shows the training and validation errors of the
+configurations selected by the grid search. All values are in hours.
+The gaps are calculated before rounding.
+
+| Dataset | Model | Train MAE | Validation MAE | MAE gap | Train RMSE | Validation RMSE | RMSE gap |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Helpdesk | Ridge | 161.32 | 164.04 | 2.72 | 189.92 | 192.71 | 2.78 |
+| Helpdesk | Random Forest | 148.75 | 156.52 | 7.77 | 176.43 | 187.30 | 10.87 |
+| Rabobank | Ridge | 230.04 | 132.72 | -97.31 | 534.18 | 163.23 | -370.96 |
+| Rabobank | Random Forest | 203.20 | 117.61 | -85.58 | 467.07 | 164.16 | -302.91 |
+
+Both selected models show relatively small positive generalization
+gaps on Helpdesk. On Rabobank, training errors exceed validation
+errors for all 27 evaluated configurations.
+
+### Helpdesk
+
+For Ridge Regression, increasing the regularization parameter reduces
+the generalization gap and improves validation performance.
+
+| Alpha | Train MAE | Validation MAE | MAE gap | Train RMSE | Validation RMSE | RMSE gap |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.1 | 147.70 | 175.02 | 27.31 | 180.40 | 210.34 | 29.94 |
+| 10 | 153.51 | 168.00 | 14.48 | 183.29 | 198.91 | 15.62 |
+| 100 | 161.32 | 164.04 | 2.72 | 189.92 | 192.71 | 2.78 |
+
+Increasing alpha from 0.1 to 100 raises training MAE by 13.62 h
+but reduces validation MAE by 10.97 h. The MAE gap decreases from
+27.31 h to 2.72 h. This suggests that weaker regularization allows
+the model to fit patterns in the training data that generalize
+less well to the validation set.
+
+The strongest regularization evaluated in the grid search
+(alpha = 100) achieves the lowest validation MAE and RMSE.
+The results show no deterioration in validation performance
+from increasing regularization within the evaluated range.
+
+For Random Forest, the following values are averaged over the
+12 configurations evaluated at each maximum tree depth.
+
+| Maximum depth | Train MAE | Validation MAE | MAE gap | Train RMSE | Validation RMSE |
+|---:|---:|---:|---:|---:|---:|
+| 5 | 161.35 | 157.64 | -3.71 | 190.31 | 188.16 |
+| 10 | 149.43 | 156.84 | 7.40 | 177.63 | 187.57 |
+
+Increasing the maximum tree depth from 5 to 10 reduces training
+MAE by approximately 11.92 h, while validation MAE improves by
+only 0.81 h. The additional model complexity therefore improves
+the fit to the training data considerably more than it improves
+validation performance.
+
+The selected Random Forest has a larger generalization gap than
+Ridge but achieves lower validation MAE and RMSE. The results
+suggest a limited degree of overfitting without a substantial
+loss of validation accuracy.
+
+### Rabobank
+
+On Rabobank, both models have substantially higher training than
+validation errors. To investigate this difference, the distribution
+of the remaining-time targets was compared across the training
+and validation feature tables.
+
+| Statistic | Training | Validation |
+|---|---:|---:|
+| Number of prefixes | 286,231 | 45,295 |
+| Mean remaining time (h) | 195.15 | 46.53 |
+| Median remaining time (h) | 24.98 | 5.67 |
+| 95th percentile (h) | 856.88 | 196.24 |
+| 99th percentile (h) | 3001.05 | 357.27 |
+| Maximum remaining time (h) | 9096.41 | 627.05 |
+
+The training set contains substantially longer remaining times.
+Its 95th percentile already exceeds the maximum remaining time
+observed in the validation set. Such differences can contribute
+to larger training errors, particularly for RMSE, which gives
+more weight to large prediction errors.
+
+For Ridge Regression, changing alpha from 0.1 to 100 has little
+effect on validation MAE, which ranges from 132.72 h to 132.78 h.
+The model is therefore relatively insensitive to the evaluated
+regularization parameters in terms of validation MAE.
+
+For Random Forest, the mean errors across all configurations
+at each maximum tree depth are shown below.
+
+| Maximum depth | Train MAE | Validation MAE | MAE gap | Train RMSE | Validation RMSE |
+|---:|---:|---:|---:|---:|---:|
+| 5 | 221.49 | 126.30 | -95.19 | 502.26 | 159.21 |
+| 10 | 202.59 | 118.18 | -84.41 | 463.07 | 161.42 |
+
+Increasing the maximum tree depth improves validation MAE for
+all 12 combinations of the remaining hyperparameters. This suggests
+that shallower trees may underfit patterns relevant to reducing
+absolute prediction errors.
+
+However, average validation RMSE increases from 159.21 h to
+161.42 h. The deeper trees improve average absolute prediction
+accuracy while performing less well according to the metric that
+penalizes large errors more strongly.
+
+### Limitations
+
+The time-based split produces training and validation sets from
+different observation periods. In particular, the remaining-time
+distributions on Rabobank differ substantially between these periods.
+
+Consequently, a negative generalization gap does not establish
+the absence of overfitting. Similarly, a large training error alone
+is insufficient to establish underfitting.
+
+The results provide the clearest evidence of potential overfitting
+for weakly regularized Ridge Regression on Helpdesk. On Rabobank,
+the differences between the target distributions limit the conclusions
+that can be drawn from the generalization gap alone.
+
 ## Test Set Isolation
 
 The test set is reserved exclusively for final evaluation.
