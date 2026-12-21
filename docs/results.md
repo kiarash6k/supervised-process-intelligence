@@ -268,3 +268,119 @@ Several factors limit the interpretation of coefficient magnitudes:
 
 Consequently, a large absolute coefficient does not necessarily imply
 a large contribution to the overall predictive accuracy.
+
+## Sensitivity to random seeds
+
+To assess the stability of Random Forest predictions, the training
+and evaluation were repeated with seven different random seeds
+(42, 0, 1, 7, 64, 100 and 2026). Seed 42 is the reference seed used
+throughout the project.
+
+The selected hyperparameters, preprocessing steps, training and
+validation sets were kept fixed across all runs. Only the random
+state of the Random Forest regressor was changed. This isolates
+the influence of randomness in model training, including bootstrap
+sampling and feature selection.
+
+Each model was trained on the training set and evaluated on the
+validation set. The test set was excluded from the experiment.
+
+The analysis can be reproduced using the previously generated
+feature tables by running:
+
+```bash
+python -m src.sensitivity
+```
+
+The individual results and summary statistics are saved in
+`artifacts/sensitivity_results_<dataset>.csv` and
+`artifacts/sensitivity_summary_<dataset>.csv`.
+
+### Results across seeds
+
+The following table shows the validation MAE and RMSE in hours
+for each seed. The validation sets contain 2,127 prefixes for
+Helpdesk and 45,295 prefixes for Rabobank.
+
+| Seed | Helpdesk MAE | Helpdesk RMSE | Rabobank MAE | Rabobank RMSE |
+|---:|---:|---:|---:|---:|
+| 42 (reference) | 156.52 | 187.30 | 117.61 | 164.16 |
+| 0 | 156.56 | 187.46 | 117.58 | 163.64 |
+| 1 | 156.21 | 187.14 | 117.62 | 164.17 |
+| 7 | 156.04 | 187.08 | 117.73 | 164.30 |
+| 64 | 156.31 | 187.26 | 117.66 | 163.89 |
+| 100 | 156.40 | 187.28 | 117.46 | 163.26 |
+| 2026 | 156.42 | 187.30 | 117.67 | 164.00 |
+
+The reference run reproduces the Random Forest validation results
+reported in the evaluation section. Both metrics remain close to
+their respective means across all seven runs.
+
+### Variation across runs
+
+The following table summarises the mean, sample standard deviation,
+minimum, maximum and range of each metric across the seven seeds.
+All values are in hours and are calculated before rounding.
+
+| Dataset | Metric | Mean | Std | Min | Max | Range |
+|---|---|---:|---:|---:|---:|---:|
+| Helpdesk | MAE | 156.35 | 0.18 | 156.04 | 156.56 | 0.52 |
+| Helpdesk | RMSE | 187.26 | 0.12 | 187.08 | 187.46 | 0.37 |
+| Rabobank | MAE | 117.62 | 0.08 | 117.46 | 117.73 | 0.27 |
+| Rabobank | RMSE | 163.92 | 0.36 | 163.26 | 164.30 | 1.04 |
+
+On Helpdesk, the difference between the lowest and highest MAE
+is 0.52 h, while the RMSE varies by 0.37 h. Both metrics show
+little variation relative to their mean values.
+
+On Rabobank, MAE is particularly stable, with a standard deviation
+of 0.08 h and a range of 0.27 h. RMSE shows the largest variation
+observed in the experiment, with a standard deviation of 0.36 h
+and a range of 1.04 h. This suggests that changes in the random
+seed have a greater influence on the magnitude of larger prediction
+errors than on the average absolute error.
+
+### Influence on model comparison
+
+To determine whether the choice of seed affects the model ranking,
+the range of Random Forest validation errors was compared with the
+validation errors of Ridge Regression and both mean-based predictors.
+
+| Dataset | Metric | Mean baseline | Mean per last activity | Ridge | Random Forest range |
+|---|---|---:|---:|---:|---:|
+| Helpdesk | MAE | 208.52 | 200.06 | 164.04 | 156.04–156.56 |
+| Helpdesk | RMSE | 263.74 | 247.61 | 192.71 | 187.08–187.46 |
+| Rabobank | MAE | 159.08 | 149.71 | 132.72 | 117.46–117.73 |
+| Rabobank | RMSE | 167.98 | 175.07 | 163.23 | 163.26–164.30 |
+
+On Helpdesk, Random Forest outperforms Ridge Regression and both
+baselines in terms of MAE and RMSE for all seven seeds. Even its
+highest observed MAE is 7.49 h lower than that of Ridge Regression.
+
+On Rabobank, Random Forest consistently achieves the lowest MAE.
+Its highest observed MAE is 14.99 h lower than that of Ridge
+Regression. However, Ridge Regression achieves a lower RMSE than
+Random Forest for all seven seeds.
+
+The smallest difference in RMSE between the two models occurs
+for seed 100, where Random Forest achieves an RMSE of 163.26 h
+compared with 163.23 h for Ridge Regression. The difference of
+approximately 0.03 h indicates that the advantage of Ridge
+Regression in terms of RMSE is small for some seeds.
+
+Overall, the choice of random seed does not change the model
+ranking for either metric on either dataset within the evaluated
+set of seeds.
+
+### Limitations
+
+The experiment measures sensitivity to randomness in Random Forest
+training under fixed hyperparameters and a fixed chronological split.
+It does not assess sensitivity to alternative split boundaries,
+changes in the underlying process or different training samples.
+
+Seven seeds provide an empirical estimate of the observed variation.
+The results do not establish that the model ranking will remain
+unchanged for every possible seed. In particular, the small difference
+in validation RMSE between Ridge Regression and Random Forest on
+Rabobank should be interpreted with caution.

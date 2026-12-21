@@ -106,3 +106,14 @@ Run the pipeline. The second mount keeps the output files on your computer:
 
     docker run --rm -v "$(pwd)/data:/app/data" -v "$(pwd)/artifacts:/app/artifacts" \
         spi-pipeline python -m src.pipeline config/helpdesk.yaml
+
+## Seed sensitivity
+
+To evaluate the sensitivity of Random Forest to different random
+seeds, run the following command after generating the feature
+tables for both datasets:
+
+    python -m src.sensitivity
+
+The experimental setup, results and comparison of model rankings
+are documented in [Sensitivity to random seeds](docs/results.md#sensitivity-to-random-seeds).

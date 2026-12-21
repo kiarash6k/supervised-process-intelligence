@@ -1,0 +1,8 @@
+dataset,model,set,seed,prefixes,mae_hours,rmse_hours
+helpdesk,random_forest,validation,42,2127,156.5161009857314,187.29836459062287
+helpdesk,random_forest,validation,0,2127,156.5570804526265,187.45652548947675
+helpdesk,random_forest,validation,1,2127,156.20570620891743,187.1426155287313
+helpdesk,random_forest,validation,7,2127,156.03703326240105,187.08423010606896
+helpdesk,random_forest,validation,64,2127,156.31050504839774,187.25562101631755
+helpdesk,random_forest,validation,100,2127,156.4004511036771,187.2836005420329
+helpdesk,random_forest,validation,2026,2127,156.41815443928817,187.29825717119272
