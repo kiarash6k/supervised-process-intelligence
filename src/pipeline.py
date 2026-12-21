@@ -99,7 +99,6 @@ def prepare_feature_tables(
 
         save_feature_table(features, part, path)
 
-
 def fit_and_save_models(
     dataset_config: str | Path,
     settings_path: str | Path,
@@ -163,6 +162,7 @@ def fit_and_save_models(
         if "csv_separator" in dataset:
             model_config["csv_separator"] = dataset["csv_separator"]
         save_model(model, model_config, model_dir / f"{name}.joblib")
+
     return models
 
 
