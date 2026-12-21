@@ -28,6 +28,7 @@ from src.prefixes import PREFIX_LENGTH, REMAINING_TIME, extract_prefixes
 from src.seed import DEFAULT_CONFIG, load_seed, set_seed
 from src.split import save_split_report, split_prefixes
 from src.tuning import run_search
+from src.explain import feature_importance, save_feature_importance
 
 # the models are fitted on "train" only; these sets are used to measure them
 EVALUATION_SETS = ("validation", "test")
@@ -99,7 +100,6 @@ def prepare_feature_tables(
 
         save_feature_table(features, part, path)
 
-
 def fit_and_save_models(
     dataset_config: str | Path,
     settings_path: str | Path,
@@ -163,6 +163,10 @@ def fit_and_save_models(
         if "csv_separator" in dataset:
             model_config["csv_separator"] = dataset["csv_separator"]
         save_model(model, model_config, model_dir / f"{name}.joblib")
+
+    importance = feature_importance(model_dir / "ridge.joblib")
+
+    save_feature_importance(importance, Path(output_dir) / f"feature_importance_ridge_{Path(dataset_config).stem}.csv")
     return models
 
 
