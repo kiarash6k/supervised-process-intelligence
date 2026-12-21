@@ -143,7 +143,14 @@ The complete results are stored in:
 - `artifacts/feature_importance_ridge_helpdesk.csv`
 - `artifacts/feature_importance_ridge_rabobank.csv`
 
-The tables can be reproduced from the saved models by running:
+The tables can be reproduced from the saved models by first running the pipeline:
+
+```bash
+python -m src.pipeline config/helpdesk.yaml
+python -m src.pipeline config/rabobank.yaml
+```
+
+And then running the feature importance script:
 
 ```bash
 python -m src.explain
@@ -243,7 +250,8 @@ long-running cases also tend to require more time to complete.
 ### Limitations
 
 The coefficient analysis describes how the fitted models use the
-available features. It does not establish causal relationships.
+available features. It does not establish causal relationships. Additionally,
+the coefficients might differ by a few hours when run on different machines.
 
 Several factors limit the interpretation of coefficient magnitudes:
 
