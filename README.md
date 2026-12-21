@@ -94,7 +94,7 @@ Run the pipeline first, then:
 The comparison of training and validation errors, the influence of
 hyperparameters and the analysis of potential overfitting and
 underfitting are documented in
-[Overfitting and underfitting analysis](docs/results.md#overfitting-and-underfitting-analysis-req-f29-req-f37).
+[Overfitting and underfitting analysis](docs/results.md#overfitting-and-underfitting-analysis).
 
 ## Docker
 
