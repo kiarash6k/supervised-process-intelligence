@@ -164,18 +164,9 @@ belong to you instead of root:
 docker run --rm --user "$(id -u):$(id -g)" -v "$(pwd)/data:/app/data" -v "$(pwd)/artifacts:/app/artifacts" \
     spi-pipeline python -m src.pipeline config/helpdesk.yaml
 ```
-    docker run --rm -v "$(pwd)/data:/app/data" -v "$(pwd)/artifacts:/app/artifacts" \
-        spi-pipeline python -m src.pipeline config/helpdesk.yaml
+
+Every other `python -m src...` command runs the same way: write it after `spi-pipeline`.
 
 ## Seed sensitivity
 
-To evaluate the sensitivity of Random Forest to different random
-seeds, run the following command after generating the feature
-tables for both datasets:
-
-    python -m src.sensitivity
-
-The experimental setup, results and comparison of model rankings
-are documented in [Sensitivity to random seeds](docs/results.md#sensitivity-to-random-seeds).
-
-Every other `python -m src...` command runs the same way: write it after `spi-pipeline`.
+After generating feature tables for both datasets, run `python -m src.sensitivity` to reproduce the [seed sensitivity analysis](docs/results.md#sensitivity-to-random-seeds).
