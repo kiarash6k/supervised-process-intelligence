@@ -75,7 +75,6 @@ def load_event_log(path: str | Path, separator: str = ",") -> pd.DataFrame:
 def standardize_columns(event_log: pd.DataFrame, config: dict) -> pd.DataFrame:
     """
     Rename the case, activity, timestamp and resource columns to the standard names.
-
     The names of the four columns are read from the dataset configuration:
 
         columns:

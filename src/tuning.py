@@ -36,16 +36,18 @@ def save_search_results(best_params: dict,
     """
     Save the grid search results and selected hyperparameters.
 
-    Write all tested configurations and their validation errors to
-    a CSV file and the selected model configurations to a JSON file.
+    Write all tested configurations and their training and validation
+    errors to a CSV file and the selected model configurations to a
+    JSON file.
 
     Args:
         best_params: Selected hyperparameters for each model.
-        results: All tested combinations and validation errors.
+        results: All tested combinations and their training and
+            validation MAE and RMSE.
         output_dir: Directory for the output files.
         name: Dataset name.
-        metric: Metric used for hyperparameter selection.
-        time_unit: Unit of the validation errors.
+        metric: Validation metric used for hyperparameter selection.
+        time_unit: Unit of the training and validation errors.
         seed: Random seed used during the search.
     """
     output_dir = Path(output_dir)
@@ -78,13 +80,17 @@ def search_hyperparameters(model_builder: Callable[..., Pipeline],
                            metric: str,
                            time_unit: str,
                            ) -> tuple[dict, pd.DataFrame]:
-    """ 
+    """
     Select hyperparameters using an exhaustive grid search.
 
-    Train each candidate on the training set and evaluate it on the
-    validation set. Select the configuration with the lowest value
-    of the specified metric. In case of a tie, keep the first
-    configuration encountered.
+    Fit each candidate once on the training set and compute MAE and
+    RMSE on both the training and validation sets using the fitted
+    model. Training errors are recorded for the analysis of potential
+    overfitting and underfitting.
+
+    Select the configuration with the lowest value of the specified
+    validation metric. In case of a tie, keep the first configuration
+    encountered.
 
     Args:
         model_builder: Function that builds a regression pipeline.
@@ -99,12 +105,12 @@ def search_hyperparameters(model_builder: Callable[..., Pipeline],
 
     Returns:
         tuple: The best grid parameters and a DataFrame containing
-            all tested combinations and their validation errors.
+            all tested combinations and their training and validation
+            MAE and RMSE.
 
     Raises:
-        ValueError: If the selection metric is unsupported or
-            no configuration produces a finite score.
-
+        ValueError: If the selection metric is unsupported or no
+            configuration produces a finite validation score.
     """
 
     if metric not in {"mae", "rmse"}:
@@ -121,6 +127,18 @@ def search_hyperparameters(model_builder: Callable[..., Pipeline],
         model = model_builder(**params)
 
         model.fit(X_train, y_train)
+        train_predicted = np.clip(model.predict(X_train), 0, None)
+
+        train_errors = compute_errors(
+            y_train.to_numpy(dtype=float),
+            train_predicted,
+            time_unit=time_unit,
+        )
+        train_errors = {
+            f"train_{key}": value
+            for key, value in train_errors.items()
+        }
+
         predicted = np.clip(model.predict(X_validation), 0, None)
 
         errors = compute_errors(
@@ -135,7 +153,7 @@ def search_hyperparameters(model_builder: Callable[..., Pipeline],
             best_score = score
             best_params = candidate.copy()
 
-        results.append({**candidate, **errors})
+        results.append({**candidate, **train_errors, **errors})
 
     if best_params is None:
         raise ValueError("No configuration produced a finite score.")
@@ -150,18 +168,25 @@ def run_search(dataset_config: str | Path,
     """
     Run grid search for Ridge and Random Forest regression.
 
-    Load the saved training and validation feature tables and select
-    the best hyperparameters for each model using validation errors.
-    The test set is excluded from hyperparameter selection.
+    Load the saved training and validation feature tables and compute
+    training and validation errors for each hyperparameter configuration.
+    Select the best hyperparameters for each model using only the
+    specified validation metric. The test set is excluded from the
+    entire search.
+
+    Save the selected configurations and all training and validation
+    metrics for subsequent analysis of the generalization gap.
 
     Args:
         dataset_config: Path to the dataset configuration.
         settings_path: Path to the pipeline settings.
-        output_dir: Directory containing the saved feature tables.
+        output_dir: Directory containing the saved feature tables
+            and destination for the search results.
 
     Returns:
         tuple: The selected model configurations and a DataFrame
-            containing all tested combinations and validation errors.
+            containing all tested combinations and their training
+            and validation MAE and RMSE.
     """
     
     dataset = load_config(dataset_config)

@@ -25,6 +25,8 @@ It writes these files to `artifacts/` (change the folder with `--output`):
 - `features_<name>_train.csv`: raw training features and remaining times
 - `features_<name>_validation.csv`: raw validation features and remaining times
 - `features_<name>_test.csv`: raw test features and remaining times
+- `mean_per_activity_<name>.csv` and `mean_per_activity_train_<name>.csv`: the mean remaining time per last
+  activity, over all prefixes and over the training prefixes only
 
 Each row in a feature table represents one prefix and contains its case
 identifier, prefix length, extracted features and remaining time.
@@ -137,8 +139,8 @@ selects the lowest validation MAE because it measures the average absolute
 error in the chosen time unit. RMSE gives more weight to large errors.
 The search skips test features and final evaluation.
 
-The output directory contains `tuning_results_<name>.csv` with validation
-MAE and RMSE per candidate and `best_params_<name>.json` with the selected
+The output directory contains `tuning_results_<name>.csv` with training
+and validation MAE and RMSE per candidate and `best_params_<name>.json` with the selected
 parameters. To use a new selection, copy the contents of `best_params` into
 `hyperparameters` in the dataset YAML and rerun without `--tune`.
 The CLI leaves the YAML files unchanged.
