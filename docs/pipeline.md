@@ -137,8 +137,8 @@ selects the lowest validation MAE because it measures the average absolute
 error in the chosen time unit. RMSE gives more weight to large errors.
 The search skips test features and final evaluation.
 
-The output directory contains `tuning_results_<name>.csv` with validation
-MAE and RMSE per candidate and `best_params_<name>.json` with the selected
+The output directory contains `tuning_results_<name>.csv` with training
+and validation MAE and RMSE per candidate and `best_params_<name>.json` with the selected
 parameters. To use a new selection, copy the contents of `best_params` into
 `hyperparameters` in the dataset YAML and rerun without `--tune`.
 The CLI leaves the YAML files unchanged.
