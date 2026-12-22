@@ -23,7 +23,7 @@ jobs:
 
       - run: pip install -r requirements.txt
       # Build docs from the importable package modules in src/.
-      - run: PYTHONPATH=. pdoc -o docs/ src
+      - run: PYTHONPATH=. pdoc -d google -o docs/ src
       - uses: actions/upload-pages-artifact@v4
         with:
           path: docs/
