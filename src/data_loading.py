@@ -1,3 +1,5 @@
+"""Data loading: read an event log and bring it into one standard form."""
+
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +11,7 @@ CASE_ID = "case:concept:name"
 ACTIVITY = "concept:name"
 TIMESTAMP = "time:timestamp"
 RESOURCE = "org:resource"
+
 
 class EventLogError(ValueError):
     """The event log is empty, has a missing column, or has an invalid timestamp."""
@@ -71,17 +74,18 @@ def load_event_log(path: str | Path, separator: str = ",") -> pd.DataFrame:
 
 def standardize_columns(event_log: pd.DataFrame, config: dict) -> pd.DataFrame:
     """
-    Rename the case, activity and timestamp columns to the standard names.
+    Rename the case, activity, timestamp and resource columns to the standard names.
 
-    The names of the three columns are read from the dataset configuration:
+    The names of the four columns are read from the dataset configuration:
 
         columns:
           case_id: "Case ID"
           activity: "Activity"
           timestamp: "Complete Timestamp"
-          resource : "Resource"
-    They are renamed to CASE_ID, ACTIVITY and TIMESTAMP. All other columns are
-    kept unchanged. A column named in the configuration that does not exist in
+          resource: "Resource"
+
+    They are renamed to CASE_ID, ACTIVITY, TIMESTAMP and RESOURCE. All other columns
+    are kept unchanged. A column named in the configuration that does not exist in
     the event log is not reported here; call validate_event_log first.
 
     Args:
@@ -93,7 +97,7 @@ def standardize_columns(event_log: pd.DataFrame, config: dict) -> pd.DataFrame:
 
     Raises:
         KeyError: If the configuration has no "columns" section or one of its
-            three keys is missing.
+            four keys is missing.
     """
     columns = config["columns"]
     column_mapping = {
@@ -116,8 +120,8 @@ def validate_event_log(event_log: pd.DataFrame, config: dict) -> None:
 
     Raises:
         EventLogError: If the log has no events, or if one of the case, activity,
-            timestamp or static attribute columns named in the configuration is
-            missing.
+            timestamp, resource or static attribute columns named in the
+            configuration is missing.
     """
     if event_log.empty:
         raise EventLogError("The event log is empty.")
@@ -197,9 +201,8 @@ def load_dataset(config_path: str | Path) -> pd.DataFrame:
     Load an event log through its dataset configuration and normalize it.
 
     The steps are: read the configuration, load the file, validate it, rename
-    the case, activity and timestamp columns to the standard names, parse the
-    timestamps, and sort the events by case and time. Only the three standard
-    columns and the static attributes named in the configuration are kept, so
+    the four main columns to the standard names, parse the timestamps, and sort
+    the events by case and time. Only the four standard columns and the static attributes named in the configuration are kept, so
     columns such as "Variant" (which describe the whole case, including its
     future) never reach the features.
 
@@ -208,7 +211,7 @@ def load_dataset(config_path: str | Path) -> pd.DataFrame:
 
     Returns:
         pd.DataFrame: The normalized event log with the columns CASE_ID,
-            ACTIVITY, TIMESTAMP and the static attributes.
+            ACTIVITY, TIMESTAMP, RESOURCE and the static attributes.
 
     Raises:
         EventLogError: If the log is empty, a configured column is missing, or
