@@ -1,3 +1,9 @@
+"""
+Descriptive statistics of an event log (REQ-F07).
+
+    python -m src.explore config/helpdesk.yaml
+"""
+
 import argparse
 import json
 from pathlib import Path
@@ -46,7 +52,13 @@ def compute_statistics(event_log: pd.DataFrame, *, time_unit: str = "hours") -> 
 
 
 def save_statistics(statistics: dict, path: str | Path) -> None:
-    """Write the statistics to a JSON file, creating its folder if needed."""
+    """
+    Write the statistics to a JSON file, creating its folder if needed.
+
+    Args:
+        statistics (dict): The result of compute_statistics.
+        path (str or Path): The JSON file to write.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -55,6 +67,12 @@ def save_statistics(statistics: dict, path: str | Path) -> None:
 
 
 def main() -> None:
+    """
+    Compute, print and save the statistics of one log from the command line.
+
+    Reads the dataset configuration, and optionally the output file and the pipeline
+    settings, from the command-line arguments.
+    """
     parser = argparse.ArgumentParser(
         description="Compute and save descriptive statistics of an event log."
     )

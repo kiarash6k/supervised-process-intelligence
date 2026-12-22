@@ -1,3 +1,5 @@
+"""Random seed: read it from the configuration and apply it to every library (REQ-N01)."""
+
 import os
 import random
 from pathlib import Path

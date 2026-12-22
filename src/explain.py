@@ -1,5 +1,7 @@
 """
-Interpret trained Ridge Regression models.
+Explanation: the coefficients of the trained Ridge models (REQ-F38).
+
+    python -m src.explain
 """
 
 from pathlib import Path

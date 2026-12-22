@@ -1,0 +1,10 @@
+# Every public module, class and function needs a docstring, and an "Args" section
+# must describe every argument (REQ-N06). The tests are excluded.
+[lint]
+extend-select = ["D100", "D101", "D102", "D103", "D104", "D417"]
+
+[lint.pydocstyle]
+convention = "google"
+
+[lint.per-file-ignores]
+"tests/**" = ["D"]

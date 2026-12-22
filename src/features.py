@@ -1,6 +1,4 @@
-"""
-Features
-"""
+"""Features: raw features of a prefix, and their encoding and scaling."""
 
 import json
 from collections import Counter
@@ -137,6 +135,10 @@ def build_preprocessor(*, categorical_attributes=(), numeric_attributes=(), incl
     Returns:
         ColumnTransformer: Fit on training prefixes and reuse for prediction.
             Unlisted input columns are dropped.
+
+    Raises:
+        ValueError: If a feature is listed twice, or if a case identifier, the
+            target or the event list is listed as a feature.
     """
     numeric = [
         "prefix_length", "elapsed_time", "time_since_previous",
@@ -173,6 +175,7 @@ def build_preprocessor(*, categorical_attributes=(), numeric_attributes=(), incl
         ("count", count_pipe, "activity_counts"),
     ])
 
+
 def save_feature_table(features: pd.DataFrame, prefixes: pd.DataFrame, path: Path) -> None:
     """
     Save raw prefix features with case identifiers and remaining times.
@@ -196,6 +199,7 @@ def save_feature_table(features: pd.DataFrame, prefixes: pd.DataFrame, path: Pat
     table["activity_counts"] = table["activity_counts"].map(json.dumps)
 
     table.to_csv(path, index=False)
+
 
 def load_feature_table(path: Path) -> pd.DataFrame:
     """
