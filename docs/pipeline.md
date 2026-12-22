@@ -25,6 +25,8 @@ It writes these files to `artifacts/` (change the folder with `--output`):
 - `features_<name>_train.csv`: raw training features and remaining times
 - `features_<name>_validation.csv`: raw validation features and remaining times
 - `features_<name>_test.csv`: raw test features and remaining times
+- `mean_per_activity_<name>.csv` and `mean_per_activity_train_<name>.csv`: the mean remaining time per last
+  activity, over all prefixes and over the training prefixes only
 
 Each row in a feature table represents one prefix and contains its case
 identifier, prefix length, extracted features and remaining time.

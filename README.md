@@ -1,8 +1,7 @@
 # supervised-process-intelligence
 
 Predicts the remaining time of running cases from event logs (Supervised Process Intelligence lab).
-The pipeline compares two baselines, Ridge regression and a Random Forest on the Helpdesk and the
-Rabobank log.
+The pipeline compares two baselines, Ridge regression and a Random Forest on the Helpdesk and the Rabobank log.
 
 ## Quick start
 
@@ -51,97 +50,67 @@ You need Git and Python 3.12 on macOS or Linux. To run everything in a container
 Next steps: the Rabobank log, tuning and all output files ([pipeline](docs/pipeline.md)), what the
 results mean ([results](docs/results.md)) and predictions for your own cases ([prediction](docs/prediction.md)).
 
-## Requirements
+## Datasets
 
-- Python 3.12
-- Install the dependencies with `pip install -r requirements.txt`
+The raw logs belong in `data/`. The code never changes them.
 
-## Data
+**Helpdesk** (`data/help-desk-log.csv`, included in the repository): "Dataset belonging to the help desk log of an
+Italian Company", M. Polato, 4TU.ResearchData, 2017, DOI [10.4121/uuid:0c60edf1-6f83-4e75-9367-4c63b3e9d5bb](https://doi.org/10.4121/uuid:0c60edf1-6f83-4e75-9367-4c63b3e9d5bb),
+original file name `finale.csv`. 4,580 cases, 21,348 events, 14 activities. MD5: `a91d74377c55be5cbdfda05dae69db30`.
 
-The raw logs are stored in `data/`. The Helpdesk log is included in the repository, so
-it needs no separate download.
+**Rabobank** (`data/Detail_Incident_Activity.csv`, not included, 39 MB): "BPI Challenge 2014: Activity log for
+incidents", B. van Dongen, 4TU.ResearchData, 2014, DOI [10.4121/uuid:86977bac-f874-49cf-8337-80f26bf5d2ef](https://doi.org/10.4121/uuid:86977bac-f874-49cf-8337-80f26bf5d2ef).
+46,616 cases, 466,737 events, 39 activities. MD5: `afecd95a464271b97c745f361d3516af`. Download
+`Detail_Incident_Activity.csv` from the DOI page and put it into `data/` without changing it. The log has no resource
+column, so the team ("Assignment Group") is used as the resource.
 
-**Helpdesk** (`data/help-desk-log.csv`): "Dataset belonging to the help desk log of an Italian Company",
-M. Polato, 4TU.ResearchData, 2017, DOI 10.4121/uuid:0c60edf1-6f83-4e75-9367-4c63b3e9d5bb.
-Original file name `finale.csv`. MD5: `a91d74377c55be5cbdfda05dae69db30`.
-4,580 cases, 21,348 events, 14 activities. The code never modifies the raw file.
+Another log needs only a new file in `config/`, see [How to extend it](ARCHITECTURE.md#how-to-extend-it).
 
-**Rabobank** (`data/Detail_Incident_Activity.csv`): "BPI Challenge 2014: Activity log for incidents",
-B. van Dongen, 4TU.ResearchData, 2014, DOI 10.4121/uuid:86977bac-f874-49cf-8337-80f26bf5d2ef
-(incident activity log of Rabobank Group ICT). This log is not in the repository (39 MB).
-Download `Detail_Incident_Activity.csv` from the DOI page (https://doi.org/10.4121/uuid:86977bac-f874-49cf-8337-80f26bf5d2ef),
-put it into `data/` without changing it and check the MD5: `afecd95a464271b97c745f361d3516af`.
-46,616 cases, 466,737 events, 39 activities (the same numbers as in the requirements
-document). Use the configuration `config/rabobank.yaml` instead of `config/helpdesk.yaml`:
+## Setup
 
-    python -m src.explore config/rabobank.yaml
-    python -m src.pipeline config/rabobank.yaml
+Python 3.12 and the exact package versions of `requirements.txt`, installed as in step 1 of the
+[quick start](#quick-start), or [Docker](#docker). Run all commands from the repository root.
 
-The file has no resource column, so the column "Assignment Group" (the team) is used as the
-resource. The pipeline takes about 4 minutes and 2 GB of memory on a laptop (see [Runtime](docs/results.md#runtime)).
-The git ignore file keeps the raw log out of the repository.
+## Reproduction
 
-A new log needs only a new configuration file. If a CSV file uses another separator than
-",", set it with `csv_separator` (the Rabobank file uses ";").
+From the raw log to the tables and plots in `artifacts/`. The seed and the selected hyperparameters are in
+`config/`, so a repeated run on the same computer gives the same errors.
 
-## Usage
+```bash
+python -m src.explore config/helpdesk.yaml
+python -m src.pipeline config/helpdesk.yaml
+```
 
-Run all commands from the repository root with the dependencies installed.
+For the Rabobank log (download it first; the pipeline takes about 4 minutes and 2 GB of memory on a laptop):
 
-Run the tests (some of them read `data/help-desk-log.csv`):
+```bash
+python -m src.explore config/rabobank.yaml
+python -m src.pipeline config/rabobank.yaml
+```
 
-    python -m pytest
+- `--tune` repeats the hyperparameter search on the validation set, `--output <folder>` changes the output folder.
+- `python -m src.explain` saves the Ridge coefficients of both logs, after both pipelines have run.
 
-Measure the line coverage of the tests with `pytest-cov` (REQ-N09). The requirement is at
-least 80% for each of `labels.py`, `prefixes.py`, `split.py` and `features.py`; the column
-"Cover" shows it per module and "Missing" lists the lines that no test runs:
+## Prototype
 
-    python -m pytest --cov=src --cov-report=term-missing
+Predict the remaining time of every case in a CSV log, or of one case in a JSON file, with a saved model:
 
-Check the code style with Ruff. The same check runs on every pull request, and a
-pull request with style errors cannot be merged:
+```bash
+python -m src.predict_remaining_time artifacts/models/helpdesk/random_forest.joblib tests/data/test_multiple_helpdesk_cases.csv artifacts
+```
 
-    ruff check .
+The result is `artifacts/predictions.csv`. The input formats are in the [prediction guide](docs/prediction.md).
 
-Compute the descriptive statistics of a log: the numbers of cases, events, activities and
-variants, and the mean, median and maximum case duration (the time between the first and the
-last event of a case). The result is printed and saved to `artifacts/statistics_<name>.json`.
-The durations use the time unit of `config/pipeline.yaml` (hours by default) and the file
-states it in `time_unit`. Run it for each log:
+## Tests
 
-    python -m src.explore config/helpdesk.yaml
-    python -m src.explore config/rabobank.yaml
+```bash
+python -m pytest
+python -m pytest --cov=src --cov-report=term-missing
+ruff check .
+```
 
-The second command needs the Rabobank log in `data/` (see the Data section).
-
-### Run the pipeline
-
-Run either dataset with its saved hyperparameters:
-
-    python -m src.pipeline config/helpdesk.yaml
-    python -m src.pipeline config/rabobank.yaml
-
-It prints MAE and RMSE for the validation and test sets and writes the results, predictions, plots and
-trained models to `artifacts/` (change the folder with `--output`). Add `--tune` to repeat the
-hyperparameter search.
-
-### Predict with a saved model
-
-Run the pipeline first, then:
-
-    python -m src.predict_remaining_time artifacts/models/helpdesk/random_forest.joblib tests/data/test_helpdesk_case.json artifacts
-
-## Documentation
-
-- [Pipeline](docs/pipeline.md): steps, output files, prefixes, time units, seed, hyperparameter search and saved models
-- [Results](docs/results.md): errors per model, runtime, mean values per activity and test set isolation
-- [Prediction](docs/prediction.md): CSV and JSON input for the prediction script
-- [API documentation](https://kiarash6k.github.io/supervised-process-intelligence/), generated with pdoc
-
-The comparison of training and validation errors, the influence of
-hyperparameters and the analysis of potential overfitting and
-underfitting are documented in
-[Overfitting and underfitting analysis](docs/results.md#overfitting-and-underfitting-analysis).
+The second command shows the line coverage; `labels.py`, `prefixes.py`, `split.py` and `features.py` need at least
+80%. Ruff checks the style and the docstrings. GitHub runs the tests and Ruff for every pull request.
 
 ## Docker
 
@@ -170,3 +139,13 @@ Every other `python -m src...` command runs the same way: write it after `spi-pi
 ## Seed sensitivity
 
 After generating feature tables for both datasets, run `python -m src.sensitivity` to reproduce the [seed sensitivity analysis](docs/results.md#sensitivity-to-random-seeds).
+
+## Documentation
+
+- [Architecture](ARCHITECTURE.md): modules, data flow and design decisions
+- [Pipeline](docs/pipeline.md): steps, settings, output files and hyperparameter search
+- [Results](docs/results.md): errors per model, runtime and interpretation
+- [Overfitting and underfitting analysis](docs/results.md#overfitting-and-underfitting-analysis)
+- [Prediction](docs/prediction.md): input formats of the prediction script
+- [API documentation](https://kiarash6k.github.io/supervised-process-intelligence/): every function, generated with
+  pdoc (locally: `python -m pdoc -d google src`)
