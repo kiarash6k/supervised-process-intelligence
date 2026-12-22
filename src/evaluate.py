@@ -61,18 +61,24 @@ def compute_signed_errors(predictions: pd.DataFrame, group_column: str, *, time_
     return table.reset_index()
 
 
-def compute_mean_for_each_activity(df: pd.DataFrame, activity_col: str) -> pd.DataFrame:
+def compute_mean_for_each_activity(df: pd.DataFrame, activity_col: str, *, time_unit: str = "hours") -> pd.DataFrame:
     """
     Compute the mean remaining time of the prefixes with the same activity.
 
     Args:
         df (pd.DataFrame): A feature table with the activity and REMAINING_TIME columns.
         activity_col (str): The column to group by, for example "last_activity".
+        time_unit (str): The unit of the remaining times, "hours" or "days".
 
     Returns:
-        pd.DataFrame: One row per activity with its mean remaining time.
+        pd.DataFrame: One row per activity with mean_remaining_time_<unit>.
+
+    Raises:
+        ValueError: If the time unit is unsupported.
     """
-    return df.groupby(activity_col, as_index=False)[REMAINING_TIME].mean()
+    seconds_per_unit(time_unit)
+    table = df.groupby(activity_col, as_index=False)[REMAINING_TIME].mean()
+    return table.rename(columns={REMAINING_TIME: f"mean_{REMAINING_TIME}_{time_unit}"})
 
 
 def save_signed_errors(predictions: pd.DataFrame, output: Path, name: str, *, time_unit: str = "hours") -> None:

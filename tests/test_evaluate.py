@@ -73,11 +73,12 @@ def test_signed_error_files_are_saved(tmp_path):
     assert len(by_activity) == 3
 
 
-def test_mean_remaining_time_per_activity():
+@pytest.mark.parametrize("unit", ["hours", "days"])
+def test_mean_remaining_time_per_activity_states_the_unit(unit):
     table = pd.DataFrame({
         "last_activity": ["Close", "Open", "Open"],
         "remaining_time": [0.0, 10.0, 20.0],
     })
-    result = compute_mean_for_each_activity(table, "last_activity")
+    result = compute_mean_for_each_activity(table, "last_activity", time_unit=unit)
     assert result["last_activity"].tolist() == ["Close", "Open"]
-    assert result["remaining_time"].tolist() == [0.0, 15.0]
+    assert result[f"mean_remaining_time_{unit}"].tolist() == [0.0, 15.0]

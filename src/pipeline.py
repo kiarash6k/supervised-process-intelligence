@@ -277,8 +277,10 @@ def run_pipeline(
     prediction_table = pd.concat(predictions, ignore_index=True)
     prediction_table.to_csv(output_dir / f"predictions_{name}.csv", index=False)
 
-    train_means_table = compute_mean_for_each_activity(tables["train"], "last_activity")
-    all_means_table = compute_mean_for_each_activity(pd.concat(tables.values(), ignore_index=True), "last_activity")
+    train_means_table = compute_mean_for_each_activity(tables["train"], "last_activity", time_unit=time_unit)
+    all_means_table = compute_mean_for_each_activity(
+        pd.concat(tables.values(), ignore_index=True), "last_activity", time_unit=time_unit
+    )
     all_means_table.to_csv(output_dir / f"mean_per_activity_{name}.csv", index=False)
     train_means_table.to_csv(output_dir / f"mean_per_activity_train_{name}.csv", index=False)
     lengths = settings.get("evaluation", {}).get("prefix_lengths", [2, 5, 10])
