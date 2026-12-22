@@ -75,16 +75,13 @@ def load_event_log(path: str | Path, separator: str = ",") -> pd.DataFrame:
 def standardize_columns(event_log: pd.DataFrame, config: dict) -> pd.DataFrame:
     """
     Rename the case, activity, timestamp and resource columns to the standard names.
-
     The names of the four columns are read from the dataset configuration:
 
-    ```yaml
-    columns:
-      case_id: "Case ID"
-      activity: "Activity"
-      timestamp: "Complete Timestamp"
-      resource: "Resource"
-    ```
+        columns:
+          case_id: "Case ID"
+          activity: "Activity"
+          timestamp: "Complete Timestamp"
+          resource: "Resource"
 
     They are renamed to CASE_ID, ACTIVITY, TIMESTAMP and RESOURCE. All other columns
     are kept unchanged. A column named in the configuration that does not exist in
