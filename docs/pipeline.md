@@ -60,6 +60,20 @@ The same command also writes these test-set evaluation files:
 
 Use `results_<name>.csv` for metrics across all prefix lengths.
 
+## Docker on macOS and Linux
+
+The Docker commands of the [README](../README.md#docker) and a prediction were run without changes on a fresh clone
+on 22 December 2026 (REQ-N14):
+
+| System | Docker Engine | Build | Tests | Pipeline | Prediction |
+|---|---|---|---|---|---|
+| macOS 27.0 (Apple silicon), Docker Desktop | 29.9.3 | passed | passed | passed | passed |
+| Linux 7.0 (arm64), user without root rights | 29.10.2 | passed | passed | passed | passed |
+
+Both systems gave the same errors and the same prediction. The `docker` workflow repeats the commands
+on Ubuntu for every push and pull request. Without `--user`, the output files on Linux belong to root and
+can only be changed or deleted with root rights.
+
 ## Prefix generation
 
 For a case containing n events, the pipeline generates

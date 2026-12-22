@@ -1,5 +1,5 @@
 """
-Run the basic pipeline: from the raw event log to the errors of the models.
+Pipeline: from the raw event log to the trained models, their errors and the plots.
 
     python -m src.pipeline config/helpdesk.yaml
 """
@@ -11,7 +11,12 @@ import numpy as np
 import pandas as pd
 
 from src.data_loading import CASE_ID, load_config, load_dataset
-from src.evaluate import compute_errors, save_evaluation, save_signed_errors
+from src.evaluate import (
+    compute_errors,
+    compute_mean_for_each_activity,
+    save_evaluation,
+    save_signed_errors,
+)
 from src.features import (
     build_feature_table,
     load_feature_table,
@@ -31,9 +36,7 @@ from src.tuning import run_search
 
 # the models are fitted on "train" only; these sets are used to measure them
 EVALUATION_SETS = ("validation", "test")
-# as fast as running the regressor  i guess and not much more code so GOOD
-def compute_mean_for_each_activity(df: pd.DataFrame, activity_col: str) -> pd.DataFrame:
-    return df.groupby(activity_col, as_index=False)[REMAINING_TIME].mean()
+
 
 def prepare_feature_tables(
     dataset_config: str | Path,
@@ -99,6 +102,7 @@ def prepare_feature_tables(
 
         save_feature_table(features, part, path)
 
+
 def fit_and_save_models(
     dataset_config: str | Path,
     settings_path: str | Path,
@@ -107,10 +111,23 @@ def fit_and_save_models(
     *,
     selected: dict | None = None,
 ) -> dict:
-    """Fit on training prefixes only and persist each model with its input settings.
+    """
+    Fit the four models on training prefixes only and save each one (REQ-F31).
 
-    Search results contain the full selected parameters. For a regular run,
-    dataset overrides take precedence over the shared defaults.
+    Each model is saved with its preprocessing and its configuration in
+    <output_dir>/models/<name of the dataset configuration>/<model>.joblib.
+
+    Args:
+        dataset_config: Path to the dataset configuration.
+        settings_path: Path to the pipeline settings.
+        output_dir: Directory for the generated artifacts.
+        train: The feature table of the training set, with CASE_ID and REMAINING_TIME.
+        selected: The hyperparameters selected by the search, with all parameters per
+            model. If it is None, the values of the dataset configuration are used;
+            they take precedence over the defaults in the pipeline settings.
+
+    Returns:
+        dict: The fitted models by name.
     """
     dataset = load_config(dataset_config)
     settings = load_config(settings_path)
@@ -260,8 +277,10 @@ def run_pipeline(
     prediction_table = pd.concat(predictions, ignore_index=True)
     prediction_table.to_csv(output_dir / f"predictions_{name}.csv", index=False)
 
-    train_means_table = compute_mean_for_each_activity(tables["train"], "last_activity")
-    all_means_table = compute_mean_for_each_activity(pd.concat(tables.values(), ignore_index=True), "last_activity")
+    train_means_table = compute_mean_for_each_activity(tables["train"], "last_activity", time_unit=time_unit)
+    all_means_table = compute_mean_for_each_activity(
+        pd.concat(tables.values(), ignore_index=True), "last_activity", time_unit=time_unit
+    )
     all_means_table.to_csv(output_dir / f"mean_per_activity_{name}.csv", index=False)
     train_means_table.to_csv(output_dir / f"mean_per_activity_train_{name}.csv", index=False)
     lengths = settings.get("evaluation", {}).get("prefix_lengths", [2, 5, 10])
@@ -271,6 +290,12 @@ def run_pipeline(
 
 
 def main() -> None:
+    """
+    Run the pipeline, or with --tune the hyperparameter search, from the command line.
+
+    Reads the dataset configuration and the options from the command-line arguments,
+    writes the output files and prints the errors or the selected hyperparameters.
+    """
     parser = argparse.ArgumentParser(
         description="Train and evaluate the remaining time models on an event log."
     )
@@ -310,6 +335,7 @@ def main() -> None:
     results = run_pipeline(args.config, args.settings, args.output)
     print(results.to_string(index=False, float_format=lambda value: f"{value:.1f}"))
     print(f"Saved to {args.output}/")
+
 
 if __name__ == "__main__":
     main()

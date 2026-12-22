@@ -1,3 +1,9 @@
+"""
+Prototype: predict the remaining time of running cases with a saved model (REQ-F40).
+
+    python -m src.predict_remaining_time <model file> <input file> <output folder>
+"""
+
 import argparse
 import json
 from pathlib import Path
@@ -19,6 +25,11 @@ from src.models import load_model
 def predict_remaining_time() -> None:
     """
     Predict the remaining time of cases in a log using trained models.
+
+    Reads three command-line arguments: the saved model (.joblib), the input file
+    (a .csv log or a .json file with one running case) and the output folder. Writes
+    predictions.csv to the output folder, with one row per case. For invalid input it
+    prints a message and writes no predictions.
     """
     parser = argparse.ArgumentParser(
         description="Predict the remaining time of cases in a log using trained models."
