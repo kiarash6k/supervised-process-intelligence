@@ -132,6 +132,16 @@ of any test prefix to about 844 h, whereas training prefixes have up to
 9,096 h left. The shift towards shorter remaining times likely also
 contributed to the other models' overestimation.
 
+The Rabobank validation window was shorter still (630.59 h). The maximum
+observed remaining time was 627.05 h on validation and 814.91 h on test,
+compared with 9,096.41 h on training. All three values refer to time left at a prefix.
+
+To check the averages in `artifacts/predictions_<name>.csv`, filter to
+`model = mean_baseline`. The constant prediction is the training mean.
+Group `actual_hours` by `set` for the validation and test means and maxima.
+The training maximum comes from `remaining_time` in
+`features_rabobank_train.csv`. The split boundaries are in `split_rabobank.json`.
+
 **Table 5. Random Forest test errors by last activity.** The table shows
 the four most common activities on each log and the most frequent Helpdesk
 activity with a negative mean error. The last column is the percentage of
@@ -294,7 +304,7 @@ of the two sets also influence the gap.
 
 The following table shows the training and validation errors of the
 configurations selected by the grid search. All values are in hours.
-The gaps are calculated before rounding.
+The gaps are calculated before rounding. Ridge values on Rabobank can differ by about 0.03 h.
 
 | Dataset | Model | Train MAE | Validation MAE | MAE gap | Train RMSE | Validation RMSE | RMSE gap |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -305,7 +315,7 @@ The gaps are calculated before rounding.
 
 Both selected models show relatively small positive generalization
 gaps on Helpdesk. On Rabobank, training errors exceed validation
-errors for all 27 evaluated configurations.
+errors for all 27 evaluated configurations. 
 
 ### Helpdesk
 
