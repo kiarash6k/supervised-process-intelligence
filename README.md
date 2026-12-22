@@ -112,6 +112,11 @@ ruff check .
 The second command shows the line coverage; `labels.py`, `prefixes.py`, `split.py` and `features.py` need at least
 80%. Ruff checks the style and the docstrings. GitHub runs the tests and Ruff for every pull request.
 
+The comparison of training and validation errors, the influence of
+hyperparameters and the analysis of potential overfitting and
+underfitting are documented in
+[Overfitting and underfitting analysis](docs/results.md#overfitting-and-underfitting-analysis).
+
 ## Docker
 
 The commands are the same on macOS and Linux. Build the image:
