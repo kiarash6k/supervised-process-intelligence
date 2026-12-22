@@ -1,0 +1,49 @@
+model,last_activity,prefixes,mean_signed_error_hours
+mean_baseline,Assign seriousness,707,-82.71448751877553
+mean_baseline,Closed,2,208.17296415496327
+mean_baseline,Create SW anomaly,21,-2.931863887364749
+mean_baseline,DUPLICATE,1,-166.46259140059237
+mean_baseline,Insert ticket,9,-67.25438152404905
+mean_baseline,Require upgrade,91,153.2300948020939
+mean_baseline,Resolve SW anomaly,8,510.31386693274106
+mean_baseline,Resolve ticket,731,496.1589779868526
+mean_baseline,Schedule intervention,1,-118.28425806725897
+mean_baseline,Take in charge ticket,683,152.58489883854875
+mean_baseline,VERIFIED,1,-166.46259140059237
+mean_baseline,Wait,440,179.28744521556933
+mean_per_last_activity,Assign seriousness,707,21.767035044855206
+mean_per_last_activity,Closed,2,-615.2733148148147
+mean_per_last_activity,Create SW anomaly,21,90.08308506308519
+mean_per_last_activity,DUPLICATE,1,-166.46259140059237
+mean_per_last_activity,Insert ticket,9,49.70981834215166
+mean_per_last_activity,Require upgrade,91,153.2300948020939
+mean_per_last_activity,Resolve SW anomaly,8,559.1860138888889
+mean_per_last_activity,Resolve ticket,731,399.1854129214189
+mean_per_last_activity,Schedule intervention,1,-183.32416666666666
+mean_per_last_activity,Take in charge ticket,683,148.1083553230193
+mean_per_last_activity,VERIFIED,1,-166.46259140059237
+mean_per_last_activity,Wait,440,158.58718481131103
+random_forest,Assign seriousness,707,2.11882346632774
+random_forest,Closed,2,-304.29273924498796
+random_forest,Create SW anomaly,21,-105.0941890527614
+random_forest,DUPLICATE,1,-210.80467194183962
+random_forest,Insert ticket,9,54.39309659824218
+random_forest,Require upgrade,91,-25.83879478962597
+random_forest,Resolve SW anomaly,8,94.76393455941482
+random_forest,Resolve ticket,731,86.65267495638807
+random_forest,Schedule intervention,1,-43.66779864201419
+random_forest,Take in charge ticket,683,33.5471217207666
+random_forest,VERIFIED,1,-208.91457197283216
+random_forest,Wait,440,51.737043898938886
+ridge,Assign seriousness,707,13.81802899819371
+ridge,Closed,2,-339.6971720422095
+ridge,Create SW anomaly,21,-31.316211949594692
+ridge,DUPLICATE,1,-73.96739212503383
+ridge,Insert ticket,9,11.024595480590152
+ridge,Require upgrade,91,16.7303792241954
+ridge,Resolve SW anomaly,8,167.58747247106862
+ridge,Resolve ticket,731,102.16916073733101
+ridge,Schedule intervention,1,-49.81022216889801
+ridge,Take in charge ticket,683,49.946352361676425
+ridge,VERIFIED,1,-69.46140496587645
+ridge,Wait,440,72.17959637220392

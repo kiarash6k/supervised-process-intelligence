@@ -8,23 +8,171 @@ The following values come from `results_helpdesk.csv` and `results_rabobank.csv`
 with seed 42. Each prefix has equal weight. Both metrics are in hours and
 lower values are better. "Activity" is the mean per last activity baseline. On another platform,
 for example in Docker, the Random Forest values can differ by about 0.1 h.
+Ridge values on Rabobank can differ by about 0.03 h across platforms.
 
 | Dataset | Split | Prefixes | Mean MAE | Mean RMSE | Activity MAE | Activity RMSE | Ridge MAE | Ridge RMSE | Forest MAE | Forest RMSE |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Helpdesk | validation | 2,127 | 208.52 | 263.74 | 200.06 | 247.61 | 164.04 | 192.71 | 156.52 | 187.30 |
 | Helpdesk | test | 2,695 | 303.09 | 358.43 | 277.90 | 319.74 | 172.76 | 198.85 | 147.42 | 177.99 |
-| Rabobank | validation | 45,295 | 159.08 | 167.98 | 149.71 | 175.07 | 132.72 | 163.21 | 117.61 | 164.16 |
-| Rabobank | test | 51,432 | 158.46 | 168.04 | 149.37 | 175.64 | 134.04 | 165.16 | 118.29 | 163.85 |
+| Rabobank | validation | 45,295 | 159.08 | 167.98 | 149.71 | 175.07 | 132.72 | 163.23 | 117.61 | 164.16 |
+| Rabobank | test | 51,432 | 158.46 | 168.04 | 149.37 | 175.64 | 134.04 | 165.17 | 118.29 | 163.85 |
 
-Random Forest achieved the lowest test MAE and test RMSE on both datasets. On Rabobank its RMSE
-(163.85 h) is only slightly lower than that of Ridge (165.16 h) and the mean baseline (168.04 h).
-The activity baseline has a lower test MAE than the mean baseline on both datasets, but a higher
-test RMSE on Rabobank (175.64 h).
+### Comparison with both baselines
 
-The Rabobank test results vary by prefix length. At length 2, Random Forest
-had a lower RMSE than the mean baseline (133.59 vs 174.31 h). At length 10,
-the order reversed (199.44 vs 163.07 h). These groups contain different
-sets of cases because only longer cases reach length 10.
+Random Forest had the lowest overall test MAE and RMSE on both logs.
+The following comparisons use the same test prefixes for every model
+within each log. Mean predicts the global training mean. Activity predicts
+the training mean for the last observed activity.
+
+**Table 1. Test error reductions relative to each baseline.** Each entry is
+the baseline error minus the model error in hours, followed by the reduction
+as a percentage of the baseline error. Positive values indicate improvement.
+Differences use unrounded scores from the overall results above.
+
+| Dataset | Model | Baseline | MAE reduction | RMSE reduction |
+|---|---|---|---:|---:|
+| Helpdesk | Activity | Mean | +25.18 (+8.3%) | +38.69 (+10.8%) |
+| Helpdesk | Ridge | Mean | +130.33 (+43.0%) | +159.58 (+44.5%) |
+| Helpdesk | Random Forest | Mean | +155.66 (+51.4%) | +180.44 (+50.3%) |
+| Helpdesk | Ridge | Activity | +105.14 (+37.8%) | +120.90 (+37.8%) |
+| Helpdesk | Random Forest | Activity | +130.48 (+47.0%) | +141.75 (+44.3%) |
+| Rabobank | Activity | Mean | +9.09 (+5.7%) | -7.61 (-4.5%) |
+| Rabobank | Ridge | Mean | +24.42 (+15.4%) | +2.87 (+1.7%) |
+| Rabobank | Random Forest | Mean | +40.17 (+25.4%) | +4.19 (+2.5%) |
+| Rabobank | Ridge | Activity | +15.33 (+10.3%) | +10.47 (+6.0%) |
+| Rabobank | Random Forest | Activity | +31.08 (+20.8%) | +11.79 (+6.7%) |
+
+On Helpdesk, Random Forest reduced both errors by about half relative to
+Mean. On Rabobank, it reduced MAE by 40.17 h but RMSE by only 4.19 h.
+Activity also improved MAE on Rabobank, yet its RMSE increased by 7.61 h
+(Table 1). The improvement in average absolute error did not extend to
+the squared errors, which give greater weight to large misses.
+
+### Prediction accuracy by prefix length
+
+**Table 2. Test MAE and RMSE in hours by exact number of observed events.**
+Each eligible case contributes one prefix at each length it reaches before
+completion. Counts apply to every model. Source: `errors_by_length_<name>.csv`.
+
+| Dataset | Length | Prefixes | Mean MAE | Mean RMSE | Activity MAE | Activity RMSE | Ridge MAE | Ridge RMSE | Forest MAE | Forest RMSE |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Helpdesk | 2 | 687 | 273.57 | 327.61 | 267.09 | 319.12 | 177.40 | 204.10 | 165.53 | 194.22 |
+| Helpdesk | 5 | 136 | 440.05 | 463.16 | 380.54 | 401.69 | 155.79 | 181.29 | 113.55 | 143.92 |
+| Helpdesk | 10 | 1 | 333.22 | 333.22 | 328.75 | 328.75 | 71.79 | 71.79 | 205.10 | 205.10 |
+| Rabobank | 2 | 6,991 | 166.52 | 174.31 | 167.83 | 188.04 | 134.61 | 155.53 | 94.79 | 133.59 |
+| Rabobank | 5 | 4,026 | 160.90 | 170.15 | 148.37 | 181.53 | 122.61 | 156.23 | 106.62 | 149.52 |
+| Rabobank | 10 | 1,525 | 151.52 | 163.07 | 152.78 | 183.98 | 140.98 | 176.31 | 145.83 | 199.44 |
+
+On [Helpdesk](../artifacts/errors_by_length_helpdesk.png), both errors
+decreased for Ridge and Random Forest from length 2 to 5, while both
+baselines became less accurate. Only one case reached length 10 before
+completion. Its MAE and RMSE equal the absolute error of that single
+prediction for each model, so it cannot establish a trend (Table 2).
+
+On [Rabobank](../artifacts/errors_by_length_rabobank.png), Random Forest
+had the lowest MAE and RMSE at lengths 2 and 5. At length 10, Ridge had
+the lowest MAE and Mean had the lowest RMSE. Random Forest still beat
+Mean on MAE (145.83 vs 151.52 h), but its RMSE was considerably higher
+(199.44 vs 163.07 h). The overall ranking therefore hides a reversal at
+later prefixes (Table 2).
+
+**Table 3. Random Forest errors for the same cases across lengths.**
+To check whether changes in case composition explain these patterns,
+we filtered `predictions_<name>.csv` to Random Forest test predictions.
+We retained the case IDs present at length 5 for Helpdesk and length 10
+for Rabobank, then recomputed both metrics at each listed length.
+
+| Dataset | Cases | Length | MAE (h) | RMSE (h) |
+|---|---:|---:|---:|---:|
+| Helpdesk | 136 | 2 | 161.81 | 194.70 |
+| Helpdesk | 136 | 5 | 113.55 | 143.92 |
+| Rabobank | 1,525 | 2 | 103.13 | 169.74 |
+| Rabobank | 1,525 | 5 | 119.09 | 163.02 |
+| Rabobank | 1,525 | 10 | 145.83 | 199.44 |
+
+For the same 136 Helpdesk cases, both errors fell from length 2 to 5.
+For the same 1,525 Rabobank cases, MAE rose at each step. RMSE initially
+fell and then rose sharply at length 10 (Table 3). The rise in Rabobank
+MAE therefore persists even when the cases are held fixed. These results
+describe cases that reached the selected lengths, not all cases in the log.
+
+### Overestimation and underestimation
+
+Signed error is predicted minus actual remaining time. A positive group
+mean indicates overestimation on average and a negative mean indicates
+underestimation. A mean near zero can hide large errors of opposite signs.
+
+**Table 4. Mean signed error in hours on the test set.** All includes every
+prefix length, with equal weight per prefix. The other rows use exact
+lengths. Sources: `predictions_<name>.csv` and `signed_error_by_length_<name>.csv`.
+
+| Dataset | Length | Prefixes | Mean | Activity | Ridge | Random Forest |
+|---|---|---:|---:|---:|---:|---:|
+| Helpdesk | All | 2,695 | +187.25 | +184.47 | +56.31 | +39.38 |
+| Helpdesk | 2 | 687 | +157.34 | +153.33 | +51.39 | +36.49 |
+| Helpdesk | 5 | 136 | +430.97 | +363.78 | +76.10 | +68.99 |
+| Helpdesk | 10 | 1 | +333.22 | +328.75 | +71.79 | +205.10 |
+| Rabobank | All | 51,432 | +140.27 | +131.42 | +110.06 | +91.58 |
+| Rabobank | 2 | 6,991 | +152.38 | +155.58 | +116.99 | +67.41 |
+| Rabobank | 5 | 4,026 | +143.90 | +132.32 | +100.41 | +79.37 |
+| Rabobank | 10 | 1,525 | +128.12 | +132.50 | +111.96 | +118.75 |
+
+All four models overestimated remaining time on average on both logs.
+Random Forest had the smallest overall mean bias, but still overestimated
+by 91.58 h on Rabobank. Its mean signed error grew from +67.41 h at
+length 2 to +118.75 h at length 10 (Table 4). On Helpdesk, its MAE fell
+between lengths 2 and 5 even as its positive bias grew (Tables 2 and 4).
+
+Test prefixes had less time left on average than training prefixes:
+682 h versus 869 h on Helpdesk and 55 h versus 195 h on Rabobank.
+For the global mean baseline, this difference directly explains the
+average overestimation. On Rabobank, the test period starts on 26 February
+2014 and the log ends on 2 April 2014. This limits the remaining time
+of any test prefix to about 844 h, whereas training prefixes have up to
+9,096 h left. The shift towards shorter remaining times likely also
+contributed to the other models' overestimation.
+
+The Rabobank validation window was shorter still (630.59 h). The maximum
+observed remaining time was 627.05 h on validation and 814.91 h on test,
+compared with 9,096.41 h on training. All three values refer to time left at a prefix.
+
+To check the averages in `artifacts/predictions_<name>.csv`, filter to
+`model = mean_baseline`. The constant prediction is the training mean.
+Group `actual_hours` by `set` for the validation and test means and maxima.
+The training maximum comes from `remaining_time` in
+`features_rabobank_train.csv`. The split boundaries are in `split_rabobank.json`.
+
+**Table 5. Random Forest test errors by last activity.** The table shows
+the four most common activities on each log and the most frequent Helpdesk
+activity with a negative mean error. The last column is the percentage of
+prefixes for which the prediction exceeded the actual time. Sources:
+`signed_error_by_activity_<name>.csv` and `predictions_<name>.csv`.
+
+| Dataset | Last activity | Prefixes | Mean signed error (h) | Overestimated |
+|---|---|---:|---:|---:|
+| Helpdesk | Resolve ticket | 731 | +86.65 | 97.9% |
+| Helpdesk | Assign seriousness | 707 | +2.12 | 58.3% |
+| Helpdesk | Take in charge ticket | 683 | +33.55 | 64.9% |
+| Helpdesk | Wait | 440 | +51.74 | 68.6% |
+| Helpdesk | Require upgrade | 91 | -25.84 | 51.6% |
+| Rabobank | Assignment | 10,532 | +102.86 | 86.7% |
+| Rabobank | Open | 6,992 | +62.92 | 85.3% |
+| Rabobank | Status Change | 6,720 | +87.33 | 86.3% |
+| Rabobank | Operator Update | 6,273 | +104.57 | 84.5% |
+
+After Resolve ticket, Random Forest overestimated the remaining time
+for 97.9% of Helpdesk prefixes. After Require upgrade, the mean error
+was negative even though just over half of the predictions were too high.
+The underestimates outweighed the overestimates in magnitude. On Rabobank,
+the model overestimated more than 84% of prefixes in each of the four
+most frequent activity groups (Table 5).
+
+The [Helpdesk scatter plot](../artifacts/actual_vs_predicted_helpdesk.png)
+and [Rabobank scatter plot](../artifacts/actual_vs_predicted_rabobank.png)
+show actual remaining time on the horizontal axis and predicted remaining
+time on the vertical axis, both in hours. Points above the diagonal are
+overestimates and points below it are underestimates. Overlapping points
+can obscure frequencies, so Table 5 reports the shares directly.
 
 The `prefixes` column in `errors_by_length_<name>.csv` counts only test
 prefixes of exactly 2, 5 and 10 events under the default configuration.
@@ -156,7 +304,7 @@ of the two sets also influence the gap.
 
 The following table shows the training and validation errors of the
 configurations selected by the grid search. All values are in hours.
-The gaps are calculated before rounding.
+The gaps are calculated before rounding. Ridge values on Rabobank can differ by about 0.03 h.
 
 | Dataset | Model | Train MAE | Validation MAE | MAE gap | Train RMSE | Validation RMSE | RMSE gap |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -167,7 +315,7 @@ The gaps are calculated before rounding.
 
 Both selected models show relatively small positive generalization
 gaps on Helpdesk. On Rabobank, training errors exceed validation
-errors for all 27 evaluated configurations.
+errors for all 27 evaluated configurations. 
 
 ### Helpdesk
 

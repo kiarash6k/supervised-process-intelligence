@@ -1,0 +1,141 @@
+model,last_activity,prefixes,mean_signed_error_hours
+mean_baseline,Affected CI Change,19,147.50306060642836
+mean_baseline,Analysis/Research,121,118.93085964949057
+mean_baseline,Assignment,10532,135.27840140295382
+mean_baseline,Callback Request,6,106.68238321851415
+mean_baseline,Caused By CI,2674,188.69676838153805
+mean_baseline,Closed,3095,183.00079433560862
+mean_baseline,Communication with customer,607,115.14688776424603
+mean_baseline,Communication with vendor,175,110.23169644602737
+mean_baseline,Contact Change,4,109.58067025555118
+mean_baseline,Description Update,579,137.3228337078636
+mean_baseline,External Vendor Assignment,487,135.42716038788063
+mean_baseline,External Vendor Reassignment,4,165.71830914444007
+mean_baseline,External update,211,181.86502452095402
+mean_baseline,Impact Change,165,124.98808523871617
+mean_baseline,Incident reproduction,4,120.46372581110674
+mean_baseline,Mail to Customer,847,186.26951372269008
+mean_baseline,Notify By Change,42,123.00873242486334
+mean_baseline,OO Response,1,6.041086922217858
+mean_baseline,Open,6992,148.9261448455588
+mean_baseline,Operator Update,6273,121.17824945299347
+mean_baseline,Pending vendor,585,124.1310204454847
+mean_baseline,Problem Workaround,13,175.17138606751698
+mean_baseline,Quality Indicator Fixed,525,161.5241133772443
+mean_baseline,Quality Indicator Set,169,158.94568915758933
+mean_baseline,Reassignment,5432,118.06977678476079
+mean_baseline,Referred,3,130.77469803332895
+mean_baseline,Reopen,261,133.75944154120464
+mean_baseline,Resolved,228,180.25966635691572
+mean_baseline,Service Change,18,145.28491408271168
+mean_baseline,Status Change,6720,140.1705803911332
+mean_baseline,Update,4067,130.0286150619878
+mean_baseline,Update from customer,319,98.97215362371557
+mean_baseline,Urgency Change,168,125.94463024232367
+mean_baseline,Vendor Reference,75,126.08784618147709
+mean_baseline,Vendor Reference Change,11,140.60636469999562
+mean_per_last_activity,Affected CI Change,19,391.39924734676197
+mean_per_last_activity,Analysis/Research,121,499.5703333669474
+mean_per_last_activity,Assignment,10532,166.596157858143
+mean_per_last_activity,Callback Request,6,148.89770105820108
+mean_per_last_activity,Caused By CI,2674,18.01636045249706
+mean_per_last_activity,Closed,3095,40.412846416087135
+mean_per_last_activity,Communication with customer,607,176.69483949108997
+mean_per_last_activity,Communication with vendor,175,186.66629106978337
+mean_per_last_activity,Contact Change,4,-17.333703703703705
+mean_per_last_activity,Description Update,579,137.0991919247573
+mean_per_last_activity,External Vendor Assignment,487,138.51282338296346
+mean_per_last_activity,External Vendor Reassignment,4,40.571235632183914
+mean_per_last_activity,External update,211,1.1805186798172589
+mean_per_last_activity,Impact Change,165,185.55821885521883
+mean_per_last_activity,Incident reproduction,4,174.36288580246918
+mean_per_last_activity,Mail to Customer,847,6.883624025292959
+mean_per_last_activity,Notify By Change,42,47.508652671104294
+mean_per_last_activity,OO Response,1,1591.5376053639848
+mean_per_last_activity,Open,6992,71.6051647711283
+mean_per_last_activity,Operator Update,6273,179.70308835812205
+mean_per_last_activity,Pending vendor,585,55.12848340274747
+mean_per_last_activity,Problem Workaround,13,195.9868624527927
+mean_per_last_activity,Quality Indicator Fixed,525,8.583897431833934
+mean_per_last_activity,Quality Indicator Set,169,4.406381852737179
+mean_per_last_activity,Reassignment,5432,184.51140733786556
+mean_per_last_activity,Referred,3,443.94599999999997
+mean_per_last_activity,Reopen,261,140.80880193408305
+mean_per_last_activity,Resolved,228,44.519466814189535
+mean_per_last_activity,Service Change,18,416.8271137878291
+mean_per_last_activity,Status Change,6720,120.47857706858765
+mean_per_last_activity,Update,4067,159.9206200546888
+mean_per_last_activity,Update from customer,319,660.4920540348311
+mean_per_last_activity,Urgency Change,168,178.38396274007644
+mean_per_last_activity,Vendor Reference,75,38.203274164408306
+mean_per_last_activity,Vendor Reference Change,11,472.5230868544601
+random_forest,Affected CI Change,19,420.27671378193503
+random_forest,Analysis/Research,121,134.70421550892925
+random_forest,Assignment,10532,102.85513924393987
+random_forest,Callback Request,6,104.73255909565337
+random_forest,Caused By CI,2674,26.28618840204047
+random_forest,Closed,3095,35.614023978986864
+random_forest,Communication with customer,607,96.63067542309497
+random_forest,Communication with vendor,175,111.12389772061125
+random_forest,Contact Change,4,23.388233258093948
+random_forest,Description Update,579,96.49533179932473
+random_forest,External Vendor Assignment,487,85.58837793016146
+random_forest,External Vendor Reassignment,4,85.68266014270571
+random_forest,External update,211,104.51928624439913
+random_forest,Impact Change,165,101.75594573051106
+random_forest,Incident reproduction,4,59.038626552691355
+random_forest,Mail to Customer,847,53.09211980656055
+random_forest,Notify By Change,42,118.37968431078207
+random_forest,OO Response,1,-80.15135007523936
+random_forest,Open,6992,62.917262377152916
+random_forest,Operator Update,6273,104.57308050101715
+random_forest,Pending vendor,585,73.73517198487362
+random_forest,Problem Workaround,13,267.52067256559764
+random_forest,Quality Indicator Fixed,525,95.34839966577101
+random_forest,Quality Indicator Set,169,97.15057101113509
+random_forest,Reassignment,5432,125.20932296274258
+random_forest,Referred,3,131.81197594370698
+random_forest,Reopen,261,108.81819154433661
+random_forest,Resolved,228,161.9817496014147
+random_forest,Service Change,18,480.47472398059796
+random_forest,Status Change,6720,87.32610882523285
+random_forest,Update,4067,100.68863683152045
+random_forest,Update from customer,319,542.9913603415857
+random_forest,Urgency Change,168,105.20135629774347
+random_forest,Vendor Reference,75,62.78996823283153
+random_forest,Vendor Reference Change,11,105.6771256784268
+ridge,Affected CI Change,19,352.32896934103655
+ridge,Analysis/Research,121,400.84274100139453
+ridge,Assignment,10532,135.53987581726358
+ridge,Callback Request,6,117.36108837188101
+ridge,Caused By CI,2674,21.487688044236858
+ridge,Closed,3095,30.035708405712015
+ridge,Communication with customer,607,146.08900928273204
+ridge,Communication with vendor,175,149.93556439245526
+ridge,Contact Change,4,-85.56958333333334
+ridge,Description Update,579,121.08689586872063
+ridge,External Vendor Assignment,487,129.2687368000302
+ridge,External Vendor Reassignment,4,49.06569223537544
+ridge,External update,211,10.617374212529372
+ridge,Impact Change,165,144.1658322701146
+ridge,Incident reproduction,4,118.9083515292125
+ridge,Mail to Customer,847,14.01493480166747
+ridge,Notify By Change,42,24.66748949154414
+ridge,OO Response,1,1429.882188171292
+ridge,Open,6992,71.82737067235358
+ridge,Operator Update,6273,147.24639462591824
+ridge,Pending vendor,585,49.76038604033373
+ridge,Problem Workaround,13,150.22082109262618
+ridge,Quality Indicator Fixed,525,18.734651885733655
+ridge,Quality Indicator Set,169,17.505656709157282
+ridge,Reassignment,5432,146.28301530587493
+ridge,Referred,3,458.73413758679544
+ridge,Reopen,261,110.11382333389678
+ridge,Resolved,228,26.889431220729595
+ridge,Service Change,18,411.34209274170166
+ridge,Status Change,6720,105.18044158593624
+ridge,Update,4067,128.91643616782838
+ridge,Update from customer,319,523.1332751063271
+ridge,Urgency Change,168,140.7779370391648
+ridge,Vendor Reference,75,60.299631606125075
+ridge,Vendor Reference Change,11,354.34468554044844
