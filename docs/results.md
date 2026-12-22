@@ -26,6 +26,18 @@ had a lower RMSE than the mean baseline (133.59 vs 174.31 h). At length 10,
 the order reversed (199.44 vs 163.07 h). These groups contain different
 sets of cases because only longer cases reach length 10.
 
+The `prefixes` column in `errors_by_length_<name>.csv` counts only test
+prefixes of exactly 2, 5 and 10 events under the default configuration.
+The counts are repeated for each model. Training and validation prefixes
+are excluded.
+
+| Dataset | Length 2 | Length 5 | Length 10 |
+|---|---:|---:|---:|
+| Helpdesk | 687 | 136 | 1 |
+| Rabobank | 6,991 | 4,026 | 1,525 |
+
+For Helpdesk, the error at length 10 therefore describes a single test case.
+
 ## Runtime
 
 Time of the complete pipeline from the raw log to the result files (REQ-N12). It was measured
@@ -176,8 +188,8 @@ less well to the validation set.
 
 The strongest regularization evaluated in the grid search
 (alpha = 100) achieves the lowest validation MAE and RMSE.
-The results show no deterioration in validation performance
-from increasing regularization within the evaluated range.
+Since 100 is the largest alpha tested, extending the grid beyond 100
+could further improve validation performance.
 
 For Random Forest, the following values are averaged over the
 12 configurations evaluated at each maximum tree depth.
@@ -214,11 +226,19 @@ and validation feature tables.
 | 99th percentile (h) | 3001.05 | 357.27 |
 | Maximum remaining time (h) | 9096.41 | 627.05 |
 
-The training set contains substantially longer remaining times.
-Its 95th percentile already exceeds the maximum remaining time
-observed in the validation set. Such differences can contribute
-to larger training errors, particularly for RMSE, which gives
-more weight to large prediction errors.
+The Rabobank validation window spans about 26 days, from 31 January
+to 26 February 2014. Under REQ-F15, the split excludes cases that
+are still running when the test period begins. This removed 778
+validation cases (see `artifacts/split_rabobank.json`). Each retained
+case must fit within the window, so the remaining time at any prefix
+is bounded by the time from that prefix to the start of the test period.
+
+The longest observed validation target is 627.05 h, close to the full
+window of 630.59 h. Training targets reach 9,096.41 h, and even their
+95th percentile exceeds the validation maximum. Excluding such long
+targets from validation helps explain why both models have lower
+validation than training errors, particularly for RMSE, which gives
+more weight to large errors.
 
 For Ridge Regression, changing alpha from 0.1 to 100 has little
 effect on validation MAE, which ranges from 132.72 h to 132.78 h.
@@ -245,9 +265,9 @@ penalizes large errors more strongly.
 
 ### Limitations
 
-The time-based split produces training and validation sets from
-different observation periods. In particular, the remaining-time
-distributions on Rabobank differ substantially between these periods.
+On Rabobank, tuning by validation MAE cannot assess how well a
+configuration predicts remaining times above 627.05 h because the
+validation set contains no such targets.
 
 Consequently, a negative generalization gap does not establish
 the absence of overfitting. Similarly, a large training error alone
