@@ -85,7 +85,7 @@ from the training prefixes only.
 
 ### Rabobank
 
-|last_activity        |remaining_time    |
+|last_activity        |remaining_time (hours)|
 |---------------------|------------------|
 |Affected CI Change   |368.30188290086494|
 |Analysis/Research    |455.7080916806959 |
