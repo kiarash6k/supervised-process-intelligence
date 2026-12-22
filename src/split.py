@@ -14,20 +14,24 @@ def split_prefixes(event_log: pd.DataFrame, prefixes: pd.DataFrame, *, train: fl
     Assign whole cases by start time, then select their existing prefix rows.
 
     Args:
-        event_log: Normalized log with a case identifier and timestamp per event.
-        prefixes: Output of extract_prefixes for this log.
-        train, validation, test: Positive shares of cases summing to one.
+        event_log (pd.DataFrame): Normalized log with a case identifier and timestamp per event.
+        prefixes (pd.DataFrame): Output of extract_prefixes for this log.
+        train (float): Share of the cases for training. The three shares are positive and sum to one.
+        validation (float): Share of the cases for validation.
+        test (float): Share of the cases for the test set.
 
     Returns:
-        Prefix tables and a JSON-compatible report keyed by partition name.
-        Each table retains the input prefix order and index. Cases with equal start times retain their order of first
-        appearance in the input event log. Each partition receives at least one case. Cases ending after the start of the next partition are
-        excluded to avoid temporal overlap. Consequently, the final partition sizes may differ from the requested shares.
+        tuple: The prefix tables and a JSON-compatible report, both keyed by partition name.
+            Each table retains the input prefix order and index. Cases with equal start
+            times retain their order of first appearance in the event log. Each partition
+            receives at least one case. Cases ending after the start of the next partition
+            are excluded to avoid temporal overlap, so the final partition sizes may differ
+            from the requested shares.
 
     Raises:
-        ValueError: For invalid shares, missing identifiers or times,
-        fewer than three cases, prefix identifiers absent from
-        the log, or an empty partition after temporal filtering.
+        ValueError: For invalid shares, missing identifiers or times, fewer than three
+            cases, prefix identifiers absent from the log, or an empty partition after
+            temporal filtering.
     """
     shares = (train, validation, test)
     if not all(isfinite(s) and s > 0 for s in shares) or not isclose(sum(shares), 1):
@@ -114,7 +118,15 @@ def split_prefixes(event_log: pd.DataFrame, prefixes: pd.DataFrame, *, train: fl
 
 
 def save_split_report(report: dict, path: str | Path) -> None:
-    """Save case membership, inclusive start boundaries and counts as JSON."""
+    """
+    Save the split report as JSON, creating its folder if needed (REQ-F16).
+
+    Args:
+        report (dict): The report returned by split_prefixes, with the case identifiers,
+            the start-time boundaries and the numbers of cases, prefixes and
+            removed cases of each set.
+        path (str or Path): The JSON file to write.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

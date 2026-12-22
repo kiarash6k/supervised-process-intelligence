@@ -4,6 +4,53 @@ Predicts the remaining time of running cases from event logs (Supervised Process
 The pipeline compares two baselines, Ridge regression and a Random Forest on the Helpdesk and the
 Rabobank log.
 
+## Quick start
+
+From a fresh clone to a first prediction, using the Helpdesk log that is already in the repository.
+You need Git and Python 3.12 on macOS or Linux. To run everything in a container, see [Docker](#docker).
+
+1. **Install** the project in a virtual environment:
+
+   ```bash
+   git clone https://github.com/kiarash6k/supervised-process-intelligence.git
+   cd supervised-process-intelligence
+   python3.12 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
+
+2. **Check the data.** This prints the statistics of the log, starting with 4,580 cases and 21,348 events:
+
+   ```bash
+   python -m src.explore config/helpdesk.yaml
+   ```
+
+3. **Run the pipeline.** It trains and evaluates the four models in less than a minute:
+
+   ```bash
+   python -m src.pipeline config/helpdesk.yaml
+   ```
+
+4. **Predict** the remaining time of one running case with the saved Random Forest:
+
+   ```bash
+   python -m src.predict_remaining_time artifacts/models/helpdesk/random_forest.joblib tests/data/test_helpdesk_case.json artifacts
+   cat artifacts/predictions.csv
+   ```
+
+5. **Find the output** in the folder `artifacts/`:
+
+   | File | Content |
+   |---|---|
+   | `predictions.csv` | the prediction of step 4, in hours |
+   | `results_helpdesk.csv` | MAE and RMSE of every model on the validation and test sets |
+   | `errors_by_length_helpdesk.csv` and `.png` | test errors for prefixes of 2, 5 and 10 events |
+   | `actual_vs_predicted_helpdesk.png` | actual against predicted remaining time |
+   | `models/helpdesk/` | the trained models |
+
+Next steps: the Rabobank log, tuning and all output files ([pipeline](docs/pipeline.md)), what the
+results mean ([results](docs/results.md)) and predictions for your own cases ([prediction](docs/prediction.md)).
+
 ## Requirements
 
 - Python 3.12
@@ -98,16 +145,24 @@ underfitting are documented in
 
 ## Docker
 
-Build the image:
+The commands are the same on macOS and Linux. Build the image:
 
-    docker build -t spi-pipeline .
+```bash
+docker build -t spi-pipeline .
+```
 
-The raw logs are not part of the image, so mount `data/` into the container. Run the
-test suite inside it:
+The raw logs are not part of the image, so mount `data/` into the container. Run the tests inside it:
 
-    docker run --rm -v "$(pwd)/data:/app/data" spi-pipeline
+```bash
+docker run --rm -v "$(pwd)/data:/app/data" spi-pipeline
+```
 
-Run the pipeline. The second mount keeps the output files on your computer:
+Run the pipeline. The second mount keeps the output files on your computer, and `--user` makes them
+belong to you instead of root:
 
-    docker run --rm -v "$(pwd)/data:/app/data" -v "$(pwd)/artifacts:/app/artifacts" \
-        spi-pipeline python -m src.pipeline config/helpdesk.yaml
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -v "$(pwd)/data:/app/data" -v "$(pwd)/artifacts:/app/artifacts" \
+    spi-pipeline python -m src.pipeline config/helpdesk.yaml
+```
+
+Every other `python -m src...` command runs the same way: write it after `spi-pipeline`.

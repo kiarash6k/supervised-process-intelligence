@@ -12,11 +12,19 @@ jobs:
       - name: Build the image
         run: docker build --no-cache -t spi-pipeline .
       - name: Run the tests in the image
-        run: docker run --rm -v "$PWD/data:/app/data" spi-pipeline
+        run: docker run --rm -v "$(pwd)/data:/app/data" spi-pipeline
+      # The same commands as in the README (REQ-N14)
       - name: Run the pipeline in the image
         run: |
-          mkdir -p artifacts
-          docker run --rm -v "$PWD/data:/app/data" -v "$PWD/artifacts:/app/artifacts" \
+          docker run --rm --user "$(id -u):$(id -g)" -v "$(pwd)/data:/app/data" -v "$(pwd)/artifacts:/app/artifacts" \
             spi-pipeline python -m src.pipeline config/helpdesk.yaml
-      - name: Check that the pipeline saved its results
-        run: test -s artifacts/results_helpdesk.csv
+      - name: Predict with the saved model in the image
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$(pwd)/data:/app/data" -v "$(pwd)/artifacts:/app/artifacts" \
+            spi-pipeline python -m src.predict_remaining_time artifacts/models/helpdesk/random_forest.joblib \
+            tests/data/test_helpdesk_case.json artifacts
+      - name: Check that the results exist and belong to the current user
+        run: |
+          test -s artifacts/results_helpdesk.csv
+          test -s artifacts/predictions.csv
+          test -z "$(find artifacts ! -user "$(id -un)")"
