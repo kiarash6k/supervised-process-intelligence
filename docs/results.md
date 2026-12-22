@@ -8,6 +8,7 @@ The following values come from `results_helpdesk.csv` and `results_rabobank.csv`
 with seed 42. Each prefix has equal weight. Both metrics are in hours and
 lower values are better. "Activity" is the mean per last activity baseline. On another platform,
 for example in Docker, the Random Forest values can differ by about 0.1 h.
+Ridge values on Rabobank can differ by about 0.03 h across platforms.
 
 | Dataset | Split | Prefixes | Mean MAE | Mean RMSE | Activity MAE | Activity RMSE | Ridge MAE | Ridge RMSE | Forest MAE | Forest RMSE |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -121,6 +122,15 @@ Random Forest had the smallest overall mean bias, but still overestimated
 by 91.58 h on Rabobank. Its mean signed error grew from +67.41 h at
 length 2 to +118.75 h at length 10 (Table 4). On Helpdesk, its MAE fell
 between lengths 2 and 5 even as its positive bias grew (Tables 2 and 4).
+
+Test prefixes had less time left on average than training prefixes:
+682 h versus 869 h on Helpdesk and 55 h versus 195 h on Rabobank.
+For the global mean baseline, this difference directly explains the
+average overestimation. On Rabobank, the test period starts on 26 February
+2014 and the log ends on 2 April 2014. This limits the remaining time
+of any test prefix to about 844 h, whereas training prefixes have up to
+9,096 h left. The shift towards shorter remaining times likely also
+contributed to the other models' overestimation.
 
 **Table 5. Random Forest test errors by last activity.** The table shows
 the four most common activities on each log and the most frequent Helpdesk
