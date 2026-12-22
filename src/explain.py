@@ -59,7 +59,7 @@ def save_feature_importance(importance: pd.DataFrame, path: str | Path) -> None:
     importance.to_csv(path, index=False)
 
 def main() -> None:
-    """ Calculate feature importance for every dataset. """
+    """Calculate feature importance for every dataset."""
     for dataset in ("helpdesk", "rabobank"):
         importance = feature_importance(f"artifacts/models/{dataset}/ridge.joblib")
         save_feature_importance(importance, f"artifacts/feature_importance_ridge_{dataset}.csv")

@@ -13,7 +13,7 @@ for example in Docker, the Random Forest values can differ by about 0.1 h.
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Helpdesk | validation | 2,127 | 208.52 | 263.74 | 200.06 | 247.61 | 164.04 | 192.71 | 156.52 | 187.30 |
 | Helpdesk | test | 2,695 | 303.09 | 358.43 | 277.90 | 319.74 | 172.76 | 198.85 | 147.42 | 177.99 |
-| Rabobank | validation | 45,295 | 159.08 | 167.98 | 149.71 | 175.07 | 132.72 | 163.21 | 117.61 | 164.16 |
+| Rabobank | validation | 45,295 | 159.08 | 167.98 | 149.71 | 175.07 | 132.72 | 163.23 | 117.61 | 164.16 |
 | Rabobank | test | 51,432 | 158.46 | 168.04 | 149.37 | 175.64 | 134.04 | 165.16 | 118.29 | 163.85 |
 
 Random Forest achieved the lowest test MAE and test RMSE on both datasets. On Rabobank its RMSE
@@ -362,11 +362,9 @@ Its highest observed MAE is 14.99 h lower than that of Ridge
 Regression. However, Ridge Regression achieves a lower RMSE than
 Random Forest for all seven seeds.
 
-The smallest difference in RMSE between the two models occurs
-for seed 100, where Random Forest achieves an RMSE of 163.26 h
-compared with 163.23 h for Ridge Regression. The difference of
-approximately 0.03 h indicates that the advantage of Ridge
-Regression in terms of RMSE is small for some seeds.
+The smallest gap in Rabobank validation RMSE occurs at seed 100.
+Random Forest scores 163.26 h and Ridge Regression scores 163.23 h.
+Using the unrounded scores, Ridge leads by only 0.033 h (about two minutes).
 
 Overall, the choice of random seed does not change the model
 ranking for either metric on either dataset within the evaluated
@@ -378,6 +376,10 @@ The experiment measures sensitivity to randomness in Random Forest
 training under fixed hyperparameters and a fixed chronological split.
 It does not assess sensitivity to alternative split boundaries,
 changes in the underlying process or different training samples.
+
+This validation-only analysis leaves open whether the mean baseline's
+lower Rabobank test RMSE at later prefixes holds across samples of cases,
+a question addressed in [#115](https://github.com/kiarash6k/supervised-process-intelligence/issues/115).
 
 Seven seeds provide an empirical estimate of the observed variation.
 The results do not establish that the model ranking will remain
