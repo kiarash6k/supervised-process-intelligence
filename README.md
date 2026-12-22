@@ -112,11 +112,6 @@ ruff check .
 The second command shows the line coverage; `labels.py`, `prefixes.py`, `split.py` and `features.py` need at least
 80%. Ruff checks the style and the docstrings. GitHub runs the tests and Ruff for every pull request.
 
-The comparison of training and validation errors, the influence of
-hyperparameters and the analysis of potential overfitting and
-underfitting are documented in
-[Overfitting and underfitting analysis](docs/results.md#overfitting-and-underfitting-analysis).
-
 ## Docker
 
 The commands are the same on macOS and Linux. Build the image:
@@ -146,6 +141,7 @@ Every other `python -m src...` command runs the same way: write it after `spi-pi
 - [Architecture](ARCHITECTURE.md): modules, data flow and design decisions
 - [Pipeline](docs/pipeline.md): steps, settings, output files and hyperparameter search
 - [Results](docs/results.md): errors per model, runtime and interpretation
+- [Overfitting and underfitting analysis](docs/results.md#overfitting-and-underfitting-analysis)
 - [Prediction](docs/prediction.md): input formats of the prediction script
 - [API documentation](https://kiarash6k.github.io/supervised-process-intelligence/): every function, generated with
   pdoc (locally: `python -m pdoc -d google src`)
