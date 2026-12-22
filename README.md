@@ -140,16 +140,24 @@ Run the pipeline first, then:
 
 ## Docker
 
-Build the image:
+The commands are the same on macOS and Linux. Build the image:
 
-    docker build -t spi-pipeline .
+```bash
+docker build -t spi-pipeline .
+```
 
-The raw logs are not part of the image, so mount `data/` into the container. Run the
-test suite inside it:
+The raw logs are not part of the image, so mount `data/` into the container. Run the tests inside it:
 
-    docker run --rm -v "$(pwd)/data:/app/data" spi-pipeline
+```bash
+docker run --rm -v "$(pwd)/data:/app/data" spi-pipeline
+```
 
-Run the pipeline. The second mount keeps the output files on your computer:
+Run the pipeline. The second mount keeps the output files on your computer, and `--user` makes them
+belong to you instead of root:
 
-    docker run --rm -v "$(pwd)/data:/app/data" -v "$(pwd)/artifacts:/app/artifacts" \
-        spi-pipeline python -m src.pipeline config/helpdesk.yaml
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -v "$(pwd)/data:/app/data" -v "$(pwd)/artifacts:/app/artifacts" \
+    spi-pipeline python -m src.pipeline config/helpdesk.yaml
+```
+
+Every other `python -m src...` command runs the same way: write it after `spi-pipeline`.
