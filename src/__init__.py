@@ -13,6 +13,7 @@ Every module has one responsibility. They are listed in the order in which the d
 - `src.tuning`: hyperparameter search on the validation set
 - `src.evaluate`: errors, tables and plots
 - `src.explain`: coefficients of the Ridge model
+- `src.sensitivity`: compare Random Forest validation errors across training seeds
 - `src.pipeline`: runs all steps from the raw log to the results
 - `src.predict_remaining_time`: prototype that predicts with a saved model
 - `src.seed` and `src.time_units`: random seed and time unit, shared by the other modules

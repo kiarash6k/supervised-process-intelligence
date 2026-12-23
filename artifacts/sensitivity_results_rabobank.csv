@@ -1,0 +1,8 @@
+dataset,model,set,seed,prefixes,mae_hours,rmse_hours
+rabobank,random_forest,validation,42,45295,117.61343876850935,164.16359139051508
+rabobank,random_forest,validation,0,45295,117.58137513434826,163.6423879871159
+rabobank,random_forest,validation,1,45295,117.62353460852529,164.1726862239316
+rabobank,random_forest,validation,7,45295,117.73198539159822,164.29987429242888
+rabobank,random_forest,validation,64,45295,117.66361422366899,163.89065895548043
+rabobank,random_forest,validation,100,45295,117.46403814567164,163.25841940589342
+rabobank,random_forest,validation,2026,45295,117.67436685469218,163.99919810154543

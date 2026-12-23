@@ -136,6 +136,10 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$(pwd)/data:/app/data" -v "$(pwd)
 
 Every other `python -m src...` command runs the same way: write it after `spi-pipeline`.
 
+## Seed sensitivity
+
+After generating feature tables for both datasets, run `python -m src.sensitivity` to reproduce the [seed sensitivity analysis](docs/results.md#sensitivity-to-random-seeds).
+
 ## Documentation
 
 - [Architecture](ARCHITECTURE.md): modules, data flow and design decisions

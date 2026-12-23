@@ -47,6 +47,7 @@ Each module in `src/` has one responsibility.
 | `models.py` | Two baselines, Ridge and Random Forest; saving and loading | `build_*`, `save_model`, `load_model` | REQ-F25 to F28, F31 |
 | `tuning.py` | Hyperparameter search on the validation set | `run_search` | REQ-F29, N13 |
 | `evaluate.py` | Errors, comparison tables and plots | `compute_errors`, `save_evaluation`, `save_signed_errors` | REQ-F32 to F36 |
+| `sensitivity.py` | Compare Random Forest validation errors across seeds with fixed data and hyperparameters | `run_sensitivity_analysis`, `summarize_sensitivity` | REQ-F39 |
 | `explain.py` | Coefficients of the Ridge model | `feature_importance` | REQ-F38, N11 |
 | `pipeline.py` | Runs all steps of the training | `run_pipeline`, `fit_and_save_models` | REQ-F30, N02 |
 | `predict_remaining_time.py` | Prototype: predicts with a saved model | `predict_remaining_time` | REQ-F40, F41 |
