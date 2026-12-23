@@ -14,6 +14,7 @@ from src.seed import DEFAULT_CONFIG, load_seed
 
 ALTERNATIVE_SEEDS = (0, 1, 7, 64, 100, 2026)
 
+
 def evaluate_seed_sensitivity(
     X_train: pd.DataFrame,
     y_train: pd.Series,
@@ -24,7 +25,20 @@ def evaluate_seed_sensitivity(
     seeds: list[int],
     time_unit: str,
 ) -> pd.DataFrame:
-    """Fit one forest per seed and evaluate each on the same validation prefixes."""
+    """Fit one forest per seed and evaluate each on the same validation prefixes.
+
+    Args:
+        X_train: Training features without case identifiers or targets.
+        y_train: Training remaining times.
+        X_validation: Validation features in the same format.
+        y_validation: Validation remaining times.
+        model_params: Fixed model and preprocessing settings without random_state.
+        seeds: At least two distinct seeds in evaluation order.
+        time_unit: Unit of the supplied targets.
+
+    Returns:
+        One row per seed with validation MAE, RMSE and prefix count.
+    """
     if len(seeds) < 2 or len(set(seeds)) != len(seeds):
         raise ValueError("Provide at least two distinct seeds without duplicates.")
     if any(type(seed) is not int or not 0 <= seed < 2**32 for seed in seeds):
@@ -53,7 +67,15 @@ def summarize_sensitivity(
     *,
     time_unit: str = "hours",
 ) -> pd.DataFrame:
-    """Summarize MAE and RMSE across seeds using the sample standard deviation."""
+    """Summarize MAE and RMSE across seeds using the sample standard deviation.
+
+    Args:
+        results: Per-seed errors for a single dataset.
+        time_unit: Unit used in the error column names.
+
+    Returns:
+        Mean, sample standard deviation, minimum, maximum and range per metric.
+    """
     metrics = results[[f"mae_{time_unit}", f"rmse_{time_unit}"]]
     summary = metrics.agg(["mean", "std", "min", "max"]).T
     summary["range"] = summary["max"] - summary["min"]
@@ -71,7 +93,16 @@ def run_sensitivity_analysis(
 
     Read the saved training and validation tables from output_dir. They must
     have been generated with the same dataset and preprocessing settings.
-    Save and return the per-seed errors and summary statistics.
+    Run the reference seed first. If it replaces an alternative, use 42 last.
+
+    Args:
+        dataset_config: Dataset YAML with the selected model parameters.
+        settings_path: Pipeline YAML containing the reference seed.
+        output_dir: Directory containing the feature tables and output reports.
+        runs: Number of distinct seeds to evaluate, including the reference (2 to 7).
+
+    Returns:
+        Per-seed validation errors and summary statistics, also saved as CSV files.
     """
 
     dataset = load_config(dataset_config)
@@ -79,7 +110,9 @@ def run_sensitivity_analysis(
     name = dataset["name"]
     time_unit = settings.get("time_unit", "hours")
     reference_seed = load_seed(settings_path)
-    seeds = [reference_seed, *ALTERNATIVE_SEEDS]
+    seeds = [reference_seed] + [seed for seed in ALTERNATIVE_SEEDS if seed != reference_seed]
+    if reference_seed in ALTERNATIVE_SEEDS:
+        seeds.append(42)  # The default reference is free when an alternative is used first.
     if not 2 <= runs <= len(seeds):
         raise ValueError(f"Choose between 2 and {len(seeds)} runs.")
     seeds = seeds[:runs]

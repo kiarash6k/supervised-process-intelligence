@@ -46,6 +46,29 @@ def test_results_and_saved_reports(experiment):
         pd.testing.assert_frame_equal(saved, table)
 
 
+@pytest.mark.parametrize("reference", [42, 0, 1, 7, 64, 100, 2026])
+def test_reference_seed_keeps_seven_distinct_runs(experiment, reference):
+    _, settings_path, folder = experiment
+    settings = load_config(settings_path)
+    settings["seed"] = reference
+    settings_path.write_text(yaml.safe_dump(settings), encoding="utf-8")
+
+    results, _ = sensitivity.run_sensitivity_analysis(*experiment)
+    expected = [reference] + [s for s in (0, 1, 7, 64, 100, 2026, 42) if s != reference]
+    assert results.seed.tolist() == expected
+    saved = pd.read_csv(folder / "sensitivity_results_synthetic.csv")
+    assert saved.seed.tolist() == expected
+
+
+def test_partial_run_skips_duplicate_reference(experiment):
+    _, settings_path, _ = experiment
+    settings = load_config(settings_path)
+    settings["seed"] = 0
+    settings_path.write_text(yaml.safe_dump(settings), encoding="utf-8")
+    results, _ = sensitivity.run_sensitivity_analysis(*experiment, runs=3)
+    assert results.seed.tolist() == [0, 1, 7]
+
+
 def test_repeated_runs_are_reproducible(experiment):
     first, _ = sensitivity.run_sensitivity_analysis(*experiment, runs=3)
     second, _ = sensitivity.run_sensitivity_analysis(*experiment, runs=3)
