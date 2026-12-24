@@ -7,6 +7,7 @@ Prototype: predict the remaining time of running cases with a saved model (REQ-F
 import argparse
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 import pandas as pd
@@ -142,7 +143,23 @@ def predict_remaining_time(
     results_df["predicted_remaining_time"] = results
     output_file = output_dir / "predictions.csv"
     output_file.parent.mkdir(parents=True, exist_ok=True)
-    results_df.to_csv(output_file, index=False)
+    temporary_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="",
+            dir=output_file.parent,
+            prefix=f".{output_file.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as temporary_file:
+            temporary_path = Path(temporary_file.name)
+            results_df.to_csv(temporary_file, index=False)
+        temporary_path.replace(output_file)
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
 
 
 def predict_remaining_time_script() -> None:

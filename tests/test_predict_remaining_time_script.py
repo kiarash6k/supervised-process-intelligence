@@ -169,7 +169,7 @@ def test_rejects_malformed_or_non_prefix_json(
 
     result = run(input_path)
 
-    assert result.returncode == 0
+    assert result.returncode != 0
     assert not (output_dir / "predictions.csv").exists()
 
 
@@ -194,7 +194,7 @@ def test_rejects_malformed_csv(tmp_path, prediction_cli_setup, rows, error):
 
     result = run(input_path)
 
-    assert result.returncode == 0
+    assert result.returncode != 0
     assert not (output_dir / "predictions.csv").exists()
 
 
@@ -205,7 +205,7 @@ def test_reports_empty_csv(tmp_path, prediction_cli_setup):
 
     result = run(input_path)
 
-    assert result.returncode == 0
+    assert result.returncode != 0
     assert not (output_dir / "predictions.csv").exists()
 
 
@@ -239,11 +239,12 @@ def test_reports_specific_errors_for_unseen_or_invalid_csv_input(
 
     result = run(input_path)
 
-    assert result.returncode == 0
     if expected_error is None:
+        assert result.returncode == 0
         predictions = pd.read_csv(output_dir / "predictions.csv")
         assert len(predictions) == 1
         assert predictions["predicted_remaining_time"].notna().all()
     else:
+        assert result.returncode != 0
         assert expected_error.lower() in result.stdout.lower()
         assert not (output_dir / "predictions.csv").exists()
