@@ -125,8 +125,7 @@ def predict_remaining_time(
         )
 
     else:
-        print("Unrecognized input file type. Only CSV and JSON are supported.")
-        return
+        raise ValueError("Unrecognized input file type. Only CSV and JSON are supported.")
 
     time_unit = artifact["config"]["time_unit"]
     features = build_feature_table(
