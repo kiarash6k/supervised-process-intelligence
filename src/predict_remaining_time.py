@@ -57,8 +57,7 @@ def predict_remaining_time(
     if input_path.suffix == ".csv":
         # check if csv is not empty
         if input_path.exists() and input_path.stat().st_size == 0:
-            print("Input CSV file is empty. No predictions will be made.")
-            return
+            raise ValueError("Input CSV file is empty. No predictions will be made.")
         input_data = load_event_log(
             input_path, artifact["config"].get("csv_separator", ",")
         )
