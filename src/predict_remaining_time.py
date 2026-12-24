@@ -25,25 +25,20 @@ from src.models import load_model
 
 
 def predict_remaining_time(
-    model_path: Path,
-    input_path: Path,
-    output_dir: Path,
-) -> None:
+    input_data: pd.DataFrame,
+    artifact: dict,
+) -> pd.DataFrame:
     """
     Predict the remaining time of cases in a log using a trained model.
 
     Args:
-        model_path: Path to the saved model artifact.
-        input_path: Path to a CSV event log or JSON prefix.
-        output_dir: Directory where predictions.csv will be written.
+        input_data: Event log data already loaded from CSV or JSON.
+        artifact: Loaded model artifact, including its configuration.
+
+    Returns:
+        A DataFrame containing one prediction per case.
 
     Raises:
-        json.JSONDecodeError: If the JSON input contains invalid syntax.
-        FileNotFoundError: If the model or input file cannot be found.
-        OSError: If a file cannot be read or written.
-        UnicodeDecodeError: If a file is not valid UTF-8 text.
-        pd.errors.ParserError: If CSV or pandas input parsing fails.
-        pd.errors.EmptyDataError: If a CSV file contains no parseable data.
         KeyError: If a required model configuration key is missing.
         TypeError: If the input structure or type is invalid.
         ValueError: If the input data is invalid or cannot be processed.
@@ -52,82 +47,22 @@ def predict_remaining_time(
         OverflowError: If prediction or numeric processing exceeds supported limits.
 
     """
-    artifact = load_model(model_path)
+    validate_event_log(input_data, artifact["config"])
+    input_data = standardize_columns(input_data, artifact["config"])
+    input_data = parse_timestamps(input_data, artifact["config"])
+    input_data = sort_events(input_data)
 
-    if input_path.suffix == ".csv":
-        # check if csv is not empty
-        if input_path.exists() and input_path.stat().st_size == 0:
-            print("Input CSV file is empty. No predictions will be made.")
-            return
-        input_data = load_event_log(
-            input_path, artifact["config"].get("csv_separator", ",")
-        )
-        validate_event_log(input_data, artifact["config"])
-        input_data = standardize_columns(input_data, artifact["config"])
-        input_data = parse_timestamps(input_data, artifact["config"])
-        input_data = sort_events(input_data)
-
-        static_attributes = artifact["config"].get("static_attributes") or []
-        prefixes = pd.DataFrame(
-            [
-                {
-                    CASE_ID: case_id,
-                    "events": case.drop(columns=[CASE_ID]).to_dict(
-                        orient="records"
-                    ),
-                    "prefix_length": len(case),
-                }
-                for case_id, case in input_data.groupby(CASE_ID, sort=False)
-            ]
-        )
-    elif input_path.suffix == ".json":
-        with open(input_path, "r", encoding="utf-8") as file:
-            json_prefix = json.load(file)
-
-        if isinstance(json_prefix, dict):
-            events = json_prefix.get("events")
-            if events is None:
-                events = json_prefix.get("prefix")
-            if events is None:
-                events = [json_prefix]
-        elif isinstance(json_prefix, list):
-            events = json_prefix
-        else:
-            raise TypeError(
-                "JSON must contain an event object or a list of event objects."
-            )
-
-        if not isinstance(events, list) or not events:
-            raise ValueError("JSON prefix must contain at least one event.")
-        if not all(isinstance(event, dict) for event in events):
-            raise ValueError("Every JSON prefix event must be an object.")
-
-        input_data = pd.DataFrame(events)
-        validate_event_log(input_data, artifact["config"])
-        input_data = standardize_columns(input_data, artifact["config"])
-        input_data = parse_timestamps(input_data, artifact["config"])
-        input_data = sort_events(input_data)
-
-        if input_data[CASE_ID].nunique() != 1:
-            raise ValueError("JSON input must describe one single prefix/case.")
-
-        static_attributes = list(artifact["config"].get("static_attributes") or [])
-        case_id = input_data[CASE_ID].iloc[0]
-        prefixes = pd.DataFrame(
-            [
-                {
-                    CASE_ID: case_id,
-                    "events": input_data.drop(columns=[CASE_ID]).to_dict(
-                        orient="records"
-                    ),
-                    "prefix_length": len(input_data),
-                }
-            ]
-        )
-
-    else:
-        print("Unrecognized input file type. Only CSV and JSON are supported.")
-        return
+    static_attributes = artifact["config"].get("static_attributes") or []
+    prefixes = pd.DataFrame(
+        [
+            {
+                CASE_ID: case_id,
+                "events": case.drop(columns=[CASE_ID]).to_dict(orient="records"),
+                "prefix_length": len(case),
+            }
+            for case_id, case in input_data.groupby(CASE_ID, sort=False)
+        ]
+    )
 
     time_unit = artifact["config"]["time_unit"]
     features = build_feature_table(
@@ -141,25 +76,7 @@ def predict_remaining_time(
     results_df = prefixes[[CASE_ID, "prefix_length"]].copy()
     results_df["time_unit"] = time_unit
     results_df["predicted_remaining_time"] = results
-    output_file = output_dir / "predictions.csv"
-    output_file.parent.mkdir(parents=True, exist_ok=True)
-    temporary_path = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            newline="",
-            dir=output_file.parent,
-            prefix=f".{output_file.name}.",
-            suffix=".tmp",
-            delete=False,
-        ) as temporary_file:
-            temporary_path = Path(temporary_file.name)
-            results_df.to_csv(temporary_file, index=False)
-        temporary_path.replace(output_file)
-    finally:
-        if temporary_path is not None:
-            temporary_path.unlink(missing_ok=True)
+    return results_df
 
 
 def predict_remaining_time_script() -> None:
@@ -191,6 +108,7 @@ def predict_remaining_time_script() -> None:
     )
     args = parser.parse_args()
     try:
+        artifact = load_model(args.model_path)
         if args.input_path.suffix not in {".csv", ".json"}:
             print("Unrecognized input file type. Only CSV and JSON are supported.")
             sys.exit(-1)
@@ -202,7 +120,59 @@ def predict_remaining_time_script() -> None:
             print("Input CSV file is empty. No predictions will be made.")
             sys.exit(-1)
 
-        predict_remaining_time(args.model_path, args.input_path, args.output_dir)
+        if args.input_path.suffix == ".csv":
+            input_data = load_event_log(
+                args.input_path,
+                artifact["config"].get("csv_separator", ","),
+            )
+        else:
+            with args.input_path.open("r", encoding="utf-8") as file:
+                json_prefix = json.load(file)
+
+            if isinstance(json_prefix, dict):
+                events = json_prefix.get("events")
+                if events is None:
+                    events = json_prefix.get("prefix")
+                if events is None:
+                    events = [json_prefix]
+            elif isinstance(json_prefix, list):
+                events = json_prefix
+            else:
+                raise TypeError(
+                    "JSON must contain an event object or a list of event objects."
+                )
+
+            if not isinstance(events, list) or not events:
+                raise ValueError("JSON prefix must contain at least one event.")
+            if not all(isinstance(event, dict) for event in events):
+                raise ValueError("Every JSON prefix event must be an object.")
+
+            input_data = pd.DataFrame(events)
+            validate_event_log(input_data, artifact["config"])
+            case_column = artifact["config"]["columns"]["case_id"]
+            if input_data[case_column].nunique() != 1:
+                raise ValueError("JSON input must describe one single prefix/case.")
+
+        predictions = predict_remaining_time(input_data, artifact)
+        output_file = args.output_dir / "predictions.csv"
+        output_file.parent.mkdir(parents=True, exist_ok=True)
+        temporary_path = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                newline="",
+                dir=output_file.parent,
+                prefix=f".{output_file.name}.",
+                suffix=".tmp",
+                delete=False,
+            ) as temporary_file:
+                temporary_path = Path(temporary_file.name)
+                predictions.to_csv(temporary_file, index=False)
+            temporary_path.replace(output_file)
+        finally:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
     except json.JSONDecodeError as error:
         print(f"Could not read JSON input. Please check the JSON syntax: {error}")
         sys.exit(-1)

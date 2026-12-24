@@ -9,7 +9,8 @@ import pytest
 
 from src.data_loading import CASE_ID, load_config, load_dataset
 from src.features import build_feature_table
-from src.models import build_ridge_regressor, save_model
+from src.models import build_ridge_regressor, load_model, save_model
+from src.predict_remaining_time import predict_remaining_time
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATASET_CONFIG = PROJECT_ROOT / "tests" / "data" / "synthetic.yaml"
@@ -55,7 +56,7 @@ def prediction_cli_setup(tmp_path):
             check=False,
         )
 
-    return run, output_dir
+    return run, output_dir, model_path
 
 
 def event(case_id="case-json", activity="open", timestamp="2024-01-01 09:00:00"):
@@ -88,9 +89,42 @@ def assert_successful_prediction(run, output_dir, input_path, expected_rows):
     assert predictions["predicted_remaining_time"].notna().all()
     return predictions
 
+# slop test
+def test_predict_remaining_time_returns_predictions_dataframe(
+    prediction_cli_setup,
+):
+    _, _, model_path = prediction_cli_setup
+    input_data = pd.read_csv(PROJECT_ROOT / "tests" / "data" / "synthetic_log.csv")
+
+    predictions = predict_remaining_time(input_data, load_model(model_path))
+
+    assert isinstance(predictions, pd.DataFrame)
+    assert len(predictions) == input_data["case"].nunique()
+    assert list(predictions.columns) == [
+        CASE_ID,
+        "prefix_length",
+        "time_unit",
+        "predicted_remaining_time",
+    ]
+    assert predictions["predicted_remaining_time"].notna().all()
+
+# slop test
+def test_predict_remaining_time_rejects_corrupted_file_dataframe(
+    tmp_path, prediction_cli_setup
+):
+    _, _, model_path = prediction_cli_setup
+    corrupted_file = tmp_path / "corrupted.csv"
+    pd.DataFrame([{"case": "case-a", "activity": "open"}]).to_csv(
+        corrupted_file, index=False
+    )
+    corrupted_data = pd.read_csv(corrupted_file)
+
+    with pytest.raises(ValueError, match=r"Required column\(s\) missing"):
+        predict_remaining_time(corrupted_data, load_model(model_path))
+
 
 def test_predicts_one_row_per_case_from_csv(tmp_path, prediction_cli_setup):
-    run, output_dir = prediction_cli_setup
+    run, output_dir, _ = prediction_cli_setup
     input_path = tmp_path / "events.csv"
     pd.DataFrame([
         event("case-a", "open", "2024-01-01 09:00:00"),
@@ -126,7 +160,7 @@ def test_predicts_one_row_per_case_from_csv(tmp_path, prediction_cli_setup):
 def test_predicts_one_row_from_single_prefix_json(
     tmp_path, prediction_cli_setup, json_value
 ):
-    run, output_dir = prediction_cli_setup
+    run, output_dir, _ = prediction_cli_setup
     input_path = write_json(tmp_path, json_value)
 
     predictions = assert_successful_prediction(run, output_dir, input_path, 1)
@@ -163,7 +197,7 @@ def test_predicts_one_row_from_single_prefix_json(
 def test_rejects_malformed_or_non_prefix_json(
     tmp_path, prediction_cli_setup, content, error
 ):
-    run, output_dir = prediction_cli_setup
+    run, output_dir, _ = prediction_cli_setup
     input_path = tmp_path / "invalid.json"
     input_path.write_text(content, encoding="utf-8")
 
@@ -188,7 +222,7 @@ def test_rejects_malformed_or_non_prefix_json(
     ids=["missing-required-column", "invalid-timestamp"],
 )
 def test_rejects_malformed_csv(tmp_path, prediction_cli_setup, rows, error):
-    run, output_dir = prediction_cli_setup
+    run, output_dir, _ = prediction_cli_setup
     input_path = tmp_path / "invalid.csv"
     pd.DataFrame(rows).to_csv(input_path, index=False)
 
@@ -199,7 +233,7 @@ def test_rejects_malformed_csv(tmp_path, prediction_cli_setup, rows, error):
 
 
 def test_reports_empty_csv(tmp_path, prediction_cli_setup):
-    run, output_dir = prediction_cli_setup
+    run, output_dir, _ = prediction_cli_setup
     input_path = tmp_path / "empty.csv"
     input_path.write_text("", encoding="utf-8")
 
@@ -233,7 +267,7 @@ def test_reports_empty_csv(tmp_path, prediction_cli_setup):
 def test_reports_specific_errors_for_unseen_or_invalid_csv_input(
     tmp_path, prediction_cli_setup, rows, expected_error
 ):
-    run, output_dir = prediction_cli_setup
+    run, output_dir, _ = prediction_cli_setup
     input_path = tmp_path / "bad_input.csv"
     pd.DataFrame(rows).to_csv(input_path, index=False)
 
