@@ -12,8 +12,6 @@ from src.models import build_random_forest_regressor
 from src.prefixes import REMAINING_TIME
 from src.seed import DEFAULT_CONFIG, load_seed
 
-ALTERNATIVE_SEEDS = (0, 1, 7, 64, 100, 2026)
-
 
 def evaluate_seed_sensitivity(
     X_train: pd.DataFrame,
@@ -38,6 +36,9 @@ def evaluate_seed_sensitivity(
 
     Returns:
         One row per seed with validation MAE, RMSE and prefix count.
+
+    Raises:
+        ValueError: If there are fewer than two seeds, or one is repeated or invalid.
     """
     if len(seeds) < 2 or len(set(seeds)) != len(seeds):
         raise ValueError("Provide at least two distinct seeds without duplicates.")
@@ -87,35 +88,38 @@ def run_sensitivity_analysis(
     settings_path: str | Path = DEFAULT_CONFIG,
     output_dir: str | Path = "artifacts",
     *,
-    runs: int = 7,
+    runs: int | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Evaluate the configured reference seed followed by fixed alternative seeds.
+    """Evaluate the configured reference seed followed by the other configured seeds.
 
     Read the saved training and validation tables from output_dir. They must
     have been generated with the same dataset and preprocessing settings.
-    Run the reference seed first. If it replaces an alternative, use 42 last.
+    The "seed" of the settings runs first, then the "sensitivity_seeds" in their
+    order, without repeating the reference seed.
 
     Args:
         dataset_config: Dataset YAML with the selected model parameters.
-        settings_path: Pipeline YAML containing the reference seed.
+        settings_path: Pipeline YAML containing the reference and further seeds.
         output_dir: Directory containing the feature tables and output reports.
-        runs: Number of distinct seeds to evaluate, including the reference (2 to 7).
+        runs: Number of distinct seeds to evaluate, including the reference. From 2
+            to the number of configured seeds, which is also the default.
 
     Returns:
         Per-seed validation errors and summary statistics, also saved as CSV files.
-    """
 
+    Raises:
+        ValueError: If runs is out of range.
+    """
     dataset = load_config(dataset_config)
     settings = load_config(settings_path)
     name = dataset["name"]
     time_unit = settings.get("time_unit", "hours")
-    reference_seed = load_seed(settings_path)
-    seeds = [reference_seed] + [seed for seed in ALTERNATIVE_SEEDS if seed != reference_seed]
-    if reference_seed in ALTERNATIVE_SEEDS:
-        seeds.append(42)  # The default reference is free when an alternative is used first.
-    if not 2 <= runs <= len(seeds):
-        raise ValueError(f"Choose between 2 and {len(seeds)} runs.")
-    seeds = seeds[:runs]
+    configured = settings["sensitivity_seeds"]
+    runs = len(configured) if runs is None else runs
+    if not 2 <= runs <= len(configured):
+        raise ValueError(f"Choose between 2 and {len(configured)} runs.")
+    # dict.fromkeys drops the second occurrence of the reference seed and keeps the order.
+    seeds = list(dict.fromkeys([load_seed(settings_path), *configured]))[:runs]
 
     # Use the same dataset overrides and preprocessing as fit_and_save_models.
     model_params = {

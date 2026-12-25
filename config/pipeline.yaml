@@ -3,6 +3,9 @@
 # data and configuration always give the same metrics.
 seed: 42
 
+# Seeds of the Random Forest sensitivity analysis (REQ-F39). The seed above runs first.
+sensitivity_seeds: [0, 1, 7, 64, 100, 2026, 42]
+
 # Configurable time unit
 time_unit: hours
 

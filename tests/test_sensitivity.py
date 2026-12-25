@@ -69,6 +69,15 @@ def test_partial_run_skips_duplicate_reference(experiment):
     assert results.seed.tolist() == [0, 1, 7]
 
 
+def test_seeds_come_from_the_settings(experiment):
+    _, settings_path, _ = experiment
+    settings = load_config(settings_path)
+    settings["sensitivity_seeds"] = [5, 19, 6]
+    settings_path.write_text(yaml.safe_dump(settings), encoding="utf-8")
+    results, _ = sensitivity.run_sensitivity_analysis(*experiment)
+    assert results.seed.tolist() == [19, 5, 6]
+
+
 def test_repeated_runs_are_reproducible(experiment):
     first, _ = sensitivity.run_sensitivity_analysis(*experiment, runs=3)
     second, _ = sensitivity.run_sensitivity_analysis(*experiment, runs=3)

@@ -587,11 +587,9 @@ and evaluation were repeated with seven different random seeds
 (42, 0, 1, 7, 64, 100 and 2026). Seed 42 is the reference seed used
 throughout the project.
 
-To reproduce these results, keep `seed: 42` in `config/pipeline.yaml`.
-The configured seed always runs first. If it is one of the alternatives
-(0, 1, 7, 64, 100 or 2026), the analysis skips its second occurrence and
-uses 42 last. For example, a reference seed of 0 gives the seven distinct
-seeds 0, 1, 7, 64, 100, 2026 and 42.
+To reproduce these results, keep `seed: 42` and `sensitivity_seeds` in
+`config/pipeline.yaml`. The configured `seed` always runs first, followed by
+the other seeds of the list in their order.
 
 The selected hyperparameters, preprocessing steps, training and
 validation sets were kept fixed across all runs. Only the random

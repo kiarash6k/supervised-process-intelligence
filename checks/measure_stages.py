@@ -49,7 +49,18 @@ times = {}
 
 
 def timed(stage, function, *args, **kwargs):
-    """Call the function and record its wall time under the name of the stage."""
+    """
+    Call the function and record its wall time under the name of the stage.
+
+    Args:
+        stage: Name under which the time is recorded.
+        function: The function to measure.
+        *args: Its positional arguments.
+        **kwargs: Its keyword arguments.
+
+    Returns:
+        The return value of the function.
+    """
     start = time.perf_counter()
     result = function(*args, **kwargs)
     times.setdefault(stage, []).append(time.perf_counter() - start)
@@ -57,25 +68,61 @@ def timed(stage, function, *args, **kwargs):
 
 
 def build_features(parts):
-    """Build the feature table of every set."""
+    """
+    Build the feature table of every set.
+
+    Args:
+        parts: The prefixes of each set, by set name.
+
+    Returns:
+        The feature table of each set, by set name.
+    """
     return {s: build_feature_table(p, static_attributes=static, time_unit=settings["time_unit"],
                                    reassignment_field=field) for s, p in parts.items()}
 
 
 def store(raw, parts, folder):
-    """Save the feature tables and load them again, as the pipeline does."""
+    """
+    Save the feature tables and load them again, as the pipeline does.
+
+    Args:
+        raw: The feature table of each set, by set name.
+        parts: The prefixes of each set, by set name.
+        folder: Directory for the CSV files.
+
+    Returns:
+        The reloaded feature table of each set, by set name.
+    """
     for s, table in raw.items():
         save_feature_table(table, parts[s], folder / f"{s}.csv")
     return {s: load_feature_table(folder / f"{s}.csv") for s in raw}
 
 
 def predict_sets(model, sets):
-    """Predict every given set."""
+    """
+    Predict every given set.
+
+    Args:
+        model: A fitted model.
+        sets: The feature tables to predict.
+
+    Returns:
+        The predictions of each table, in the same order.
+    """
     return [model.predict(data) for data in sets]
 
 
 def predict_one(artifact, events):
-    """Build the features of one running case and predict it."""
+    """
+    Build the features of one running case and predict it.
+
+    Args:
+        artifact: A loaded model artifact.
+        events: The events of the running case, oldest first.
+
+    Returns:
+        An array with the predicted remaining time of the case.
+    """
     row = build_feature_table(pd.DataFrame([{"events": events}]), static_attributes=static,
                               time_unit=settings["time_unit"], reassignment_field=field)
     return artifact["model"].predict(row)

@@ -7,8 +7,8 @@ committed files are enough and no event log is needed:
     python -m checks.bootstrap_rmse
 
 The test cases are drawn with replacement (bootstrap over cases, so that all prefixes
-of a case stay together), 1000 times with seed 42. All models are measured on the same
-samples. Writes artifacts/bootstrap_<name>.csv.
+of a case stay together), 1000 times with the seed of config/pipeline.yaml. All models
+are measured on the same samples. Writes artifacts/bootstrap_<name>.csv.
 """
 
 from pathlib import Path
@@ -16,7 +16,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-SAMPLES, SEED = 1000, 42
+from src.seed import load_seed
+
+SAMPLES = 1000
 MODELS = ["mean_baseline", "mean_per_last_activity", "ridge", "random_forest"]
 OUT = Path("artifacts")
 
@@ -26,7 +28,7 @@ for name in ("helpdesk", "rabobank"):
     error = table["predicted_hours"] - table["actual_hours"]
     table["absolute"], table["squared"] = error.abs(), error**2
     cases = np.sort(table["case_id"].unique())
-    rng = np.random.default_rng(SEED)
+    rng = np.random.default_rng(load_seed())
     # How often each case is drawn in each sample: one row per sample.
     draws = rng.multinomial(len(cases), np.full(len(cases), 1 / len(cases)), size=SAMPLES)
 
