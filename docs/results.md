@@ -259,22 +259,57 @@ not the boundaries of the split.
 
 ## Runtime
 
-Time of the complete pipeline from the raw log to the result files (REQ-N12). It was measured
-in Docker as described in the [README](../README.md#docker), with the Docker memory limit at about 8 GB and no limit on the CPU,
-on `master` at commit `e405150` (9 December 2026). The host was an Apple M5 Pro with 18 cores and
-24 GB of RAM, without GPU. The time is the wall time of the command inside the container and the
-memory is its peak memory:
+Time of the pipeline and of its stages (REQ-N12), measured on 25 December 2026 on commit `2bb9ded` in Docker
+with the pinned versions, with `--memory 8g`, no limit on the CPU and no GPU. The host was an Apple M5 Pro with
+18 cores, 24 GB of RAM, macOS 27.3.1 and Docker 29.9.3. Helpdesk is the median of three runs, Rabobank one run.
+The measurement can be repeated with `checks/measure_stages.py`:
 
-| Command | Wall time | Peak memory | Target |
-|---|---:|---:|---|
-| `python -m src.pipeline config/helpdesk.yaml` | 10 s | 273 MB | at most 15 min |
-| `python -m src.pipeline config/rabobank.yaml` | 260 s (4.3 min) | 2,026 MB | at most 60 min |
-| `python -m src.pipeline config/helpdesk.yaml --tune` | 77 s | 262 MB | none |
-| `python -m src.pipeline config/rabobank.yaml --tune` | 1,746 s (29.1 min) | 2,024 MB | none |
+```bash
+docker run --rm --memory 8g --user "$(id -u):$(id -g)" -v "$(pwd):/app" \
+    spi-pipeline python -m checks.measure_stages config/helpdesk.yaml 3
+```
 
-Both targets are met. The Helpdesk time is the median of three runs (9.5 s, 9.6 s, 10.0 s), the other
-times are single runs. The Random Forest runs on one core (no `n_jobs` is set). A slower laptop was
-not measured. Measure again after changes to the models.
+| Part | Helpdesk | Rabobank |
+|---|---:|---:|
+| Loading and preprocessing | 0.03 s | 0.55 s |
+| Prefix generation | 3.4 s | 71.6 s |
+| Split | 5 ms | 0.07 s |
+| Feature extraction | 0.06 s | 1.9 s |
+| Saving and reloading the features | 0.10 s | 2.8 s |
+| Training: mean baseline | 0.3 ms | 11 ms |
+| Training: mean per last activity | 1.0 ms | 29 ms |
+| Training: Ridge | 0.03 s | 1.1 s |
+| Training: Random Forest | 4.3 s | 165 s |
+| Predicting validation and test, all four models | 0.05 s | 0.59 s |
+| **Whole pipeline command** (target: 15 and 60 minutes) | **9.2 s** | **237 s (4.0 min)** |
+| Peak memory of the pipeline | 274 MB | 2,024 MB |
+| One new case, loaded model: Ridge | 1.7 ms | 1.4 ms |
+| One new case, loaded model: Random Forest | 5.0 ms | 4.7 ms |
+| One new case, command line: Random Forest | 0.76 s | 0.82 s |
+
+Both targets are met. The stages do not add up to the whole command, which also starts Python, writes the
+tables and draws the plots. The Random Forest runs on one core (no `n_jobs` is set). A prediction takes
+milliseconds with a loaded model and under a second from the command line, so the prototype can be used
+interactively. A slower computer was not measured.
+
+The hyperparameter search (`--tune`) has no target. It took 96 s on Helpdesk and 1,894 s (31.6 min) on
+Rabobank, measured the same day on commit `0d596d2`.
+
+## Test coverage
+
+Line coverage of `python -m pytest --cov=src` in Docker on commit `2bb9ded`. REQ-N09 asks for at least 80%
+in the first four modules.
+
+| Module | Line coverage |
+|---|---:|
+| `labels.py` | 100% |
+| `prefixes.py` | 100% |
+| `split.py` | 96% |
+| `features.py` | 93% |
+| all of `src/` | 87% |
+
+The tests of the prediction script start it as a separate process, which the coverage tool does not follow,
+so it counts as 0%. Without this file, `src/` has 97%.
 
 ## Mean values for activities in datasets
 
