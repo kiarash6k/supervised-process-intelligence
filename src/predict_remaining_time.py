@@ -111,14 +111,14 @@ def predict_remaining_time_script() -> None:
         artifact = load_model(args.model_path)
         if args.input_path.suffix not in {".csv", ".json"}:
             print("Unrecognized input file type. Only CSV and JSON are supported.")
-            sys.exit(-1)
+            sys.exit(1)
         if (
             args.input_path.suffix == ".csv"
             and args.input_path.exists()
             and args.input_path.stat().st_size == 0
         ):
             print("Input CSV file is empty. No predictions will be made.")
-            sys.exit(-1)
+            sys.exit(1)
 
         if args.input_path.suffix == ".csv":
             input_data = load_event_log(
@@ -175,34 +175,34 @@ def predict_remaining_time_script() -> None:
                 temporary_path.unlink(missing_ok=True)
     except json.JSONDecodeError as error:
         print(f"Could not read JSON input. Please check the JSON syntax: {error}")
-        sys.exit(-1)
+        sys.exit(1)
     except FileNotFoundError as error:
         print(f"Input or model file was not found: {error}")
-        sys.exit(-1)
+        sys.exit(1)
     except OSError as error:
         print(f"Could not read or write a file: {error}")
-        sys.exit(-1)
+        sys.exit(1)
     except UnicodeDecodeError as error:
         print(f"Input file is not valid UTF-8 text: {error}")
-        sys.exit(-1)
+        sys.exit(1)
     except (pd.errors.EmptyDataError, pd.errors.ParserError) as error:
         print(f"Input data could not be parsed: {error}")
-        sys.exit(-1)
+        sys.exit(1)
     except KeyError as error:
         print(f"A required configuration key is missing in the model artifact: {error}")
-        sys.exit(-1)
+        sys.exit(1)
     except TypeError as error:
         print(f"Input has an invalid structure or type for prediction: {error}")
-        sys.exit(-1)
+        sys.exit(1)
     except ValueError as error:
         print(f"Input data is invalid for prediction: {error}")
-        sys.exit(-1)
+        sys.exit(1)
     except (AttributeError, IndexError) as error:
         print(f"Prediction data or model structure is invalid: {error}")
-        sys.exit(-1)
+        sys.exit(1)
     except OverflowError as error:
         print(f"A numeric value could not be processed: {error}")
-        sys.exit(-1)
+        sys.exit(1)
 
 if __name__ == "__main__":
     predict_remaining_time_script()

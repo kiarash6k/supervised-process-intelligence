@@ -201,7 +201,7 @@ def test_rejects_malformed_or_non_prefix_json(
 
     result = run(input_path)
 
-    assert result.returncode != 0
+    assert result.returncode == 1
     assert not (output_dir / "predictions.csv").exists()
 
 
@@ -226,7 +226,7 @@ def test_rejects_malformed_csv(tmp_path, prediction_cli_setup, rows, error):
 
     result = run(input_path)
 
-    assert result.returncode != 0
+    assert result.returncode == 1
     assert not (output_dir / "predictions.csv").exists()
 
 
@@ -237,7 +237,7 @@ def test_reports_empty_csv(tmp_path, prediction_cli_setup):
 
     result = run(input_path)
 
-    assert result.returncode != 0
+    assert result.returncode == 1
     assert not (output_dir / "predictions.csv").exists()
 
 
@@ -248,7 +248,7 @@ def test_reports_unknown_model_file(tmp_path, prediction_cli_setup):
 
     result = run(input_path, model_path)
 
-    assert result.returncode != 0
+    assert result.returncode == 1
     assert "model file was not found" in result.stdout.lower()
     assert not (output_dir / "predictions.csv").exists()
 
@@ -260,7 +260,7 @@ def test_rejects_unsupported_input_file_type(tmp_path, prediction_cli_setup):
 
     result = run(input_path)
 
-    assert result.returncode != 0
+    assert result.returncode == 1
     assert "unrecognized input file type" in result.stdout.lower()
     assert not (output_dir / "predictions.csv").exists()
 
@@ -278,7 +278,7 @@ def test_failed_prediction_preserves_existing_output_file(
 
     result = run(input_path)
 
-    assert result.returncode != 0
+    assert result.returncode == 1
     assert "could not read json input" in result.stdout.lower()
     assert output_path.read_text(encoding="utf-8") == original_contents
 
@@ -319,6 +319,6 @@ def test_reports_specific_errors_for_unseen_or_invalid_csv_input(
         assert len(predictions) == 1
         assert predictions["predicted_remaining_time"].notna().all()
     else:
-        assert result.returncode != 0
+        assert result.returncode == 1
         assert expected_error.lower() in result.stdout.lower()
         assert not (output_dir / "predictions.csv").exists()
