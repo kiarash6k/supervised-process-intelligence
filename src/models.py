@@ -175,8 +175,23 @@ def load_model(path: str | Path) -> dict[str, Any]:
 
     Raises:
         FileNotFoundError: If the artifact does not exist.
+        ValueError: If the file cannot be loaded as an artifact of save_model.
     """
-    return joblib.load(Path(path))
+    path = Path(path)
+    message = (
+        f"{path} is not a model file saved by this pipeline, "
+        "or it was saved with other library versions."
+    )
+    try:
+        artifact = joblib.load(path)
+    except (FileNotFoundError, PermissionError, IsADirectoryError):
+        raise
+    except Exception as error:
+        # A file of another type can raise almost any error while it is unpickled.
+        raise ValueError(message) from error
+    if not isinstance(artifact, dict) or not {"model", "config"} <= artifact.keys():
+        raise ValueError(message)
+    return artifact
 
 
 def build_random_forest_regressor(*,

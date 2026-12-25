@@ -1,3 +1,4 @@
+import joblib
 import numpy as np
 import pandas as pd
 import pytest
@@ -232,6 +233,27 @@ def test_load_model_missing_file(tmp_path):
 
     with pytest.raises(FileNotFoundError):
         load_model(path)
+
+@pytest.mark.parametrize(
+    "content",
+    [b"", b"not a model file", b"case,activity\nc1,open\n", b"name: helpdesk\n"],
+    ids=["empty", "text", "csv", "yaml"],
+)
+def test_load_model_rejects_a_file_that_is_not_a_model(tmp_path, content):
+    path = tmp_path / "wrong.joblib"
+    path.write_bytes(content)
+
+    with pytest.raises(ValueError, match="is not a model file"):
+        load_model(path)
+
+
+def test_load_model_rejects_a_joblib_file_without_model_and_config(tmp_path):
+    path = tmp_path / "other.joblib"
+    joblib.dump([1, 2, 3], path)
+
+    with pytest.raises(ValueError, match="is not a model file"):
+        load_model(path)
+
 
 def test_save_model_overwrites_existing_artifact(tmp_path):
     path = tmp_path / "mean_baseline.joblib"
