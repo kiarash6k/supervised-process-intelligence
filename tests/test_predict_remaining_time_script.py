@@ -40,13 +40,13 @@ def prediction_cli_setup(tmp_path):
     save_model(model, config, model_path)
     output_dir = tmp_path / "output"
 
-    def run(input_path):
+    def run(input_path, selected_model_path=model_path):
         return subprocess.run(
             [
                 sys.executable,
                 "-m",
                 "src.predict_remaining_time",
-                str(model_path),
+                str(selected_model_path),
                 str(input_path),
                 str(output_dir),
             ],
@@ -89,7 +89,6 @@ def assert_successful_prediction(run, output_dir, input_path, expected_rows):
     assert predictions["predicted_remaining_time"].notna().all()
     return predictions
 
-# slop test
 def test_predict_remaining_time_returns_predictions_dataframe(
     prediction_cli_setup,
 ):
@@ -108,7 +107,6 @@ def test_predict_remaining_time_returns_predictions_dataframe(
     ]
     assert predictions["predicted_remaining_time"].notna().all()
 
-# slop test
 def test_predict_remaining_time_rejects_corrupted_file_dataframe(
     tmp_path, prediction_cli_setup
 ):
@@ -241,6 +239,48 @@ def test_reports_empty_csv(tmp_path, prediction_cli_setup):
 
     assert result.returncode != 0
     assert not (output_dir / "predictions.csv").exists()
+
+
+def test_reports_unknown_model_file(tmp_path, prediction_cli_setup):
+    run, output_dir, _ = prediction_cli_setup
+    input_path = write_json(tmp_path, [event()])
+    model_path = tmp_path / "unknown-model.joblib"
+
+    result = run(input_path, model_path)
+
+    assert result.returncode != 0
+    assert "model file was not found" in result.stdout.lower()
+    assert not (output_dir / "predictions.csv").exists()
+
+
+def test_rejects_unsupported_input_file_type(tmp_path, prediction_cli_setup):
+    run, output_dir, _ = prediction_cli_setup
+    input_path = tmp_path / "events.txt"
+    input_path.write_text("not a supported input format", encoding="utf-8")
+
+    result = run(input_path)
+
+    assert result.returncode != 0
+    assert "unrecognized input file type" in result.stdout.lower()
+    assert not (output_dir / "predictions.csv").exists()
+
+
+def test_failed_prediction_preserves_existing_output_file(
+    tmp_path, prediction_cli_setup
+):
+    run, output_dir, _ = prediction_cli_setup
+    output_dir.mkdir(parents=True)
+    output_path = output_dir / "predictions.csv"
+    original_contents = "previous predictions must remain unchanged\n"
+    output_path.write_text(original_contents, encoding="utf-8")
+    input_path = tmp_path / "invalid.json"
+    input_path.write_text("{not valid json", encoding="utf-8")
+
+    result = run(input_path)
+
+    assert result.returncode != 0
+    assert "could not read json input" in result.stdout.lower()
+    assert output_path.read_text(encoding="utf-8") == original_contents
 
 
 @pytest.mark.parametrize(
