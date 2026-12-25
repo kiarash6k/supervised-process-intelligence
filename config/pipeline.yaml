@@ -23,11 +23,11 @@ prefixes:
 features:
   reassignment_field: "org:resource"
 
-# Alpha chosen for the ridge regression
+# Default for Ridge. Each dataset configuration overrides it with its tuned value.
 ridge:
   alpha: 1.0
 
-# Hyperparameters chosen for Random Forest
+# Defaults for Random Forest, overridden by the tuned values of each dataset configuration.
 random_forest:
   n_estimators: 100
   max_depth: 10

@@ -48,6 +48,10 @@ Activity also improved MAE on Rabobank, yet its RMSE increased by 7.61 h
 (Table 1). The improvement in average absolute error did not extend to
 the squared errors, which give greater weight to large misses.
 
+A constant median, which is not one of these two baselines, has a lower MAE
+and RMSE than all four models on Rabobank, see
+[Comparison with median baselines](#comparison-with-median-baselines).
+
 ### Prediction accuracy by prefix length
 
 **Table 2. Test MAE and RMSE in hours by exact number of observed events.**
@@ -186,6 +190,73 @@ are excluded.
 
 For Helpdesk, the error at length 10 therefore describes a single test case.
 
+### Comparison with median baselines
+
+Both baselines of the pipeline predict a training mean, which is the best constant for the squared
+error. For the absolute error the best constant is the median. As an additional check, made after the
+test results were known and not used to select any model, `python -m checks.median_baselines` fits
+median baselines on the training prefixes only and measures them on the same test prefixes.
+
+**Table 6. Test errors of constant and median predictions and of Random Forest in hours.** All prefix
+lengths. Sources: `median_baselines.csv` and `results_<name>.csv`.
+
+| Dataset | Prediction | MAE | RMSE |
+|---|---|---:|---:|
+| Helpdesk | Training median | 290.96 | 344.53 |
+| Helpdesk | Training median per last activity | 266.87 | 307.08 |
+| Helpdesk | Always zero | 681.56 | 746.95 |
+| Helpdesk | Random Forest | 147.42 | 177.99 |
+| Rabobank | Training median | 54.78 | 97.22 |
+| Rabobank | Training median per last activity | 55.17 | 92.21 |
+| Rabobank | Always zero | 54.88 | 107.57 |
+| Rabobank | Random Forest | 118.29 | 163.85 |
+
+On Helpdesk, the forest has about half the error of the better median baseline. On Rabobank the result
+is reversed: each median baseline has less than half the MAE of the forest, and so does a constant zero.
+The remaining times in the Rabobank test set are short (median 8.7 h), while the training set has a long
+tail (mean 195.15 h, median 24.98 h). All four models of the pipeline aim at the mean of the training
+targets and overestimate the later cases on average. The improvement of the forest over the mean
+baselines on Rabobank therefore does not make it a good predictor for the absolute error. A model
+trained on the absolute error was not tried.
+
+### Test errors over samples of cases
+
+The test set is one sample of cases. `python -m checks.bootstrap_rmse` draws the test cases with
+replacement 1,000 times, with the seed of `config/pipeline.yaml`, and keeps all prefixes of a case
+together. All models are measured on the same samples.
+
+**Table 7. Mean test error in hours over 1,000 samples of cases, with the 95% interval.** Source:
+`bootstrap_<name>.csv`.
+
+| Dataset | Length | Metric | Mean | Activity | Ridge | Random Forest |
+|---|---|---|---:|---:|---:|---:|
+| Helpdesk | All | MAE | 303.1 [296.8, 309.6] | 277.9 [272.0, 284.5] | 172.7 [165.9, 179.9] | 147.4 [141.6, 153.0] |
+| Helpdesk | All | RMSE | 358.4 [352.8, 364.1] | 319.8 [314.1, 326.0] | 198.8 [192.0, 205.7] | 177.8 [170.4, 184.7] |
+| Helpdesk | 2 | MAE | 273.7 [260.6, 286.9] | 267.2 [254.7, 280.2] | 177.3 [170.0, 184.8] | 165.5 [157.8, 173.2] |
+| Helpdesk | 2 | RMSE | 327.7 [315.8, 339.8] | 319.2 [307.3, 331.4] | 204.0 [196.7, 211.0] | 194.1 [185.4, 201.7] |
+| Helpdesk | 5 | MAE | 440.3 [417.0, 463.4] | 380.7 [360.2, 401.2] | 155.9 [139.9, 171.2] | 113.5 [99.0, 129.0] |
+| Helpdesk | 5 | RMSE | 463.3 [443.7, 482.4] | 401.8 [381.5, 424.6] | 181.2 [166.6, 196.3] | 143.5 [122.1, 164.7] |
+| Helpdesk | 10 | MAE | 333.2 [333.2, 333.2] | 328.7 [328.7, 328.7] | 71.8 [71.8, 71.8] | 205.1 [205.1, 205.1] |
+| Helpdesk | 10 | RMSE | 333.2 [333.2, 333.2] | 328.7 [328.7, 328.7] | 71.8 [71.8, 71.8] | 205.1 [205.1, 205.1] |
+| Rabobank | All | MAE | 158.4 [156.9, 160.1] | 149.4 [147.9, 150.8] | 134.1 [131.8, 136.4] | 118.3 [115.6, 121.4] |
+| Rabobank | All | RMSE | 168.0 [166.7, 169.3] | 175.6 [174.1, 177.3] | 165.2 [160.8, 169.8] | 164.0 [156.1, 173.3] |
+| Rabobank | 2 | MAE | 166.5 [165.3, 167.8] | 167.9 [165.9, 169.8] | 134.6 [132.9, 136.5] | 94.8 [92.8, 97.0] |
+| Rabobank | 2 | RMSE | 174.3 [173.3, 175.4] | 188.1 [185.3, 191.2] | 155.5 [152.9, 158.5] | 133.7 [122.8, 145.0] |
+| Rabobank | 5 | MAE | 160.9 [159.3, 162.6] | 148.3 [145.1, 151.6] | 122.5 [119.5, 125.6] | 106.6 [103.8, 110.0] |
+| Rabobank | 5 | RMSE | 170.2 [168.7, 171.6] | 181.4 [177.0, 186.1] | 156.1 [152.1, 160.3] | 149.5 [141.6, 158.6] |
+| Rabobank | 10 | MAE | 151.5 [148.6, 154.4] | 152.8 [147.9, 158.0] | 141.0 [135.6, 146.8] | 146.0 [139.3, 153.3] |
+| Rabobank | 10 | RMSE | 163.0 [160.6, 165.5] | 184.0 [176.4, 192.2] | 176.3 [168.3, 184.4] | 199.7 [181.2, 217.6] |
+
+On Helpdesk, the forest never has a higher RMSE than another model in any sample, over all prefixes and
+at lengths 2 and 5. Length 10 has one case, so there is nothing to resample.
+
+On Rabobank at length 10, the forest has a higher RMSE than the global mean in 100% of the samples, than
+the activity baseline in 96.5% and than Ridge in 99.9%. The reversal at later prefixes therefore does
+not depend on which test cases were drawn. Over all prefixes, the forest has a higher RMSE than the
+global mean in 18.5% and than Ridge in 35.3% of the samples, so its small overall RMSE advantage is not
+reliable. Its MAE interval lies below those of the other three models. The samples vary the cases only,
+not the boundaries of the split.
+
 ## Runtime
 
 Time of the complete pipeline from the raw log to the result files (REQ-N12). It was measured
@@ -316,6 +387,23 @@ The gaps are calculated before rounding. Ridge values on Rabobank can differ by 
 Both selected models show relatively small positive generalization
 gaps on Helpdesk. On Rabobank, training errors exceed validation
 errors for all 27 evaluated configurations. 
+
+### Selected values at the edges of the grid
+
+Every value chosen by the search is the smallest or the largest value of its grid, on both logs.
+
+| Parameter | Grid | Helpdesk | Rabobank |
+|---|---|---|---|
+| Ridge `alpha` | 0.1, 10, 100 | 100 (largest) | 0.1 (smallest) |
+| `n_estimators` | 100, 200 | 200 (largest) | 200 (largest) |
+| `max_depth` | 5, 10 | 10 (largest) | 10 (largest) |
+| `min_samples_leaf` | 2, 5, 10 | 2 (smallest) | 10 (largest) |
+| `max_features` | 0.5, 1.0 | 0.5 (smallest) | 1.0 (all features) |
+
+A wider grid could therefore give a lower validation error, except for `max_features` 1.0, which already
+uses all features. For Ridge on Rabobank the choice hardly matters for the MAE, which stays between
+132.72 h and 132.78 h. The grids were not extended, so the selected models are the best of the tried
+configurations and not proven optima.
 
 ### Helpdesk
 
@@ -692,9 +780,9 @@ training under fixed hyperparameters and a fixed chronological split.
 It does not assess sensitivity to alternative split boundaries,
 changes in the underlying process or different training samples.
 
-This validation-only analysis leaves open whether the mean baseline's
-lower Rabobank test RMSE at later prefixes holds across samples of cases,
-a question addressed in [#115](https://github.com/kiarash6k/supervised-process-intelligence/issues/115).
+This validation-only analysis does not show whether the mean baseline's
+lower Rabobank test RMSE at later prefixes holds across samples of cases.
+That is checked in [Test errors over samples of cases](#test-errors-over-samples-of-cases).
 
 Seven seeds provide an empirical estimate of the observed variation.
 The results do not establish that the model ranking will remain
