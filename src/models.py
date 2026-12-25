@@ -189,8 +189,12 @@ def load_model(path: str | Path) -> dict[str, Any]:
     except Exception as error:
         # A file of another type can raise almost any error while it is unpickled.
         raise ValueError(message) from error
-    if not isinstance(artifact, dict) or not {"model", "config"} <= artifact.keys():
-        raise ValueError(message)
+    if (
+        not isinstance(artifact, dict)
+        or not isinstance(artifact.get("config"), dict)
+        or not callable(getattr(artifact.get("model"), "predict", None))
+    ):
+        raise ValueError(message)  # noqa: TRY004
     return artifact
 
 

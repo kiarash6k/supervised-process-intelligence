@@ -247,9 +247,19 @@ def test_load_model_rejects_a_file_that_is_not_a_model(tmp_path, content):
         load_model(path)
 
 
-def test_load_model_rejects_a_joblib_file_without_model_and_config(tmp_path):
+@pytest.mark.parametrize(
+    "content",
+    [
+        [1, 2, 3],
+        {"model": None, "config": None},
+        {"model": None, "config": {}},
+        {"model": build_mean_predictor(), "config": None},
+    ],
+    ids=["list", "empty-values", "no-model", "no-config"],
+)
+def test_load_model_rejects_a_joblib_file_that_is_not_an_artifact(tmp_path, content):
     path = tmp_path / "other.joblib"
-    joblib.dump([1, 2, 3], path)
+    joblib.dump(content, path)
 
     with pytest.raises(ValueError, match="is not a model file"):
         load_model(path)

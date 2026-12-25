@@ -78,6 +78,15 @@ def test_seeds_come_from_the_settings(experiment):
     assert results.seed.tolist() == [19, 5, 6]
 
 
+def test_repeated_configured_seed_is_rejected(experiment):
+    _, settings_path, _ = experiment
+    settings = load_config(settings_path)
+    settings["sensitivity_seeds"] = [19, 0, 0]
+    settings_path.write_text(yaml.safe_dump(settings), encoding="utf-8")
+    with pytest.raises(ValueError, match="must not repeat"):
+        sensitivity.run_sensitivity_analysis(*experiment, runs=3)
+
+
 def test_repeated_runs_are_reproducible(experiment):
     first, _ = sensitivity.run_sensitivity_analysis(*experiment, runs=3)
     second, _ = sensitivity.run_sensitivity_analysis(*experiment, runs=3)

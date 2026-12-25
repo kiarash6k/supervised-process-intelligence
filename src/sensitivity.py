@@ -108,13 +108,15 @@ def run_sensitivity_analysis(
         Per-seed validation errors and summary statistics, also saved as CSV files.
 
     Raises:
-        ValueError: If runs is out of range.
+        ValueError: If a configured seed is repeated or runs is out of range.
     """
     dataset = load_config(dataset_config)
     settings = load_config(settings_path)
     name = dataset["name"]
     time_unit = settings.get("time_unit", "hours")
     configured = settings["sensitivity_seeds"]
+    if len(set(configured)) != len(configured):
+        raise ValueError("sensitivity_seeds must not repeat a seed.")
     runs = len(configured) if runs is None else runs
     if not 2 <= runs <= len(configured):
         raise ValueError(f"Choose between 2 and {len(configured)} runs.")
