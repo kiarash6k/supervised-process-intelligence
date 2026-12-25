@@ -118,9 +118,9 @@ def validate_event_log(event_log: pd.DataFrame, config: dict) -> None:
         config (dict): The dataset configuration with a "columns" section.
 
     Raises:
-        EventLogError: If the log has no events, or if one of the case, activity,
+        EventLogError: If the log has no events, if one of the case, activity,
             timestamp, resource or static attribute columns named in the
-            configuration is missing.
+            configuration is missing, or if an event has no case ID or activity.
     """
     if event_log.empty:
         raise EventLogError("The event log is empty.")
@@ -136,6 +136,14 @@ def validate_event_log(event_log: pd.DataFrame, config: dict) -> None:
         raise EventLogError(
             f"Required column(s) missing in the event log: {', '.join(missing)}."
         )
+    # Grouping by case would silently drop an event without a case ID.
+    for name in (config["columns"]["case_id"], config["columns"]["activity"]):
+        values = event_log[name]
+        empty = values.isna() | values.astype(str).str.strip().eq("")
+        if empty.any():
+            raise EventLogError(
+                f"{int(empty.sum())} event(s) are missing a value in column {name!r}."
+            )
 
 
 def parse_timestamps(event_log: pd.DataFrame, config: dict) -> pd.DataFrame:

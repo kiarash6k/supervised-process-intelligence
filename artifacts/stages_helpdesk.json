@@ -1,0 +1,26 @@
+{
+  "dataset": "helpdesk",
+  "repetitions": 3,
+  "peak_memory_mb": 274,
+  "seconds": {
+    "whole pipeline": 9.1626,
+    "loading and preprocessing": 0.0253,
+    "prefix generation": 3.4298,
+    "split": 0.0048,
+    "feature extraction": 0.0564,
+    "saving and reloading the features": 0.0967,
+    "training: mean": 0.0003,
+    "training: mean per last activity": 0.001,
+    "training: Ridge": 0.0307,
+    "training: Random Forest": 4.3346,
+    "prediction of validation and test: mean": 0.0,
+    "prediction of validation and test: mean per last activity": 0.0009,
+    "prediction of validation and test: Ridge": 0.0099,
+    "prediction of validation and test: Random Forest": 0.0435,
+    "one new case, model already loaded: mean": 0.0001,
+    "one new case, model already loaded: mean per last activity": 0.0002,
+    "one new case, model already loaded: Ridge": 0.0017,
+    "one new case, model already loaded: Random Forest": 0.005,
+    "one new case, command line with Random Forest": 0.7605
+  }
+}
