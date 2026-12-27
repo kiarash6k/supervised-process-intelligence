@@ -195,11 +195,13 @@ def main() -> None:
                 timed(f"one new case, model already loaded: {label}", predict_one, artifact, events, options)
 
         model_file = folder / "out" / "models" / Path(config_path).stem / "random_forest.joblib"
+        output_file = folder / "prediction" / "predictions.csv"
         for _ in range(3):
+            output_file.unlink(missing_ok=True)  # every run has to write its own file
             timed("one new case, command line with Random Forest", subprocess.run,
                   [sys.executable, "-m", "src.predict_remaining_time", str(model_file),
                    str(folder / "case.csv"), str(folder / "prediction")], check=True, capture_output=True)
-        assert (folder / "prediction" / "predictions.csv").exists()
+            assert output_file.exists()
 
     result = {
         "dataset": name,
