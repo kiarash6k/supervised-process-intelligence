@@ -50,7 +50,7 @@ Each module in `src/` has one responsibility.
 | `sensitivity.py` | Compare Random Forest validation errors across seeds with fixed data and hyperparameters | `run_sensitivity_analysis`, `summarize_sensitivity` | REQ-F39 |
 | `explain.py` | Coefficients of the Ridge model | `feature_importance` | REQ-F38, N11 |
 | `pipeline.py` | Runs all steps of the training | `run_pipeline`, `fit_and_save_models` | REQ-F30, N02 |
-| `predict_remaining_time.py` | Prototype: predicts with a saved model | `predict_remaining_time` | REQ-F40, F41 |
+| `predict_remaining_time.py` | Prototype: predicts with a saved model, as a script or a Python function | `predict_remaining_time` | REQ-F40 to F42 |
 | `seed.py`, `time_units.py` | Random seed and time unit, shared by the other modules | `set_seed`, `seconds_per_unit` | REQ-N01, F10 |
 
 There are no circular imports. `pipeline.py` is the only module that knows all steps, and no other module imports it. The prototype uses `data_loading`, `features` and `models` directly, so a running case is prepared
@@ -99,6 +99,7 @@ All output files are listed in [docs/pipeline.md](docs/pipeline.md#run-the-pipel
 | `data/` | raw logs, never changed by the code |
 | `artifacts/` | everything the code writes |
 | `tests/` | unit tests per module, workflow tests, a synthetic log and a small invented Rabobank sample |
+| `checks/` | scripts for additional measurements (bootstrap, median baselines, time per stage), not part of the pipeline |
 | `docs/` | pipeline, results and prediction in detail |
 
 | GitHub workflow | Runs on | Checks |

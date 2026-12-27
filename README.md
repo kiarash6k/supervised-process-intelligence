@@ -136,6 +136,19 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$(pwd)/data:/app/data" -v "$(pwd)
 
 Every other `python -m src...` command runs the same way: write it after `spi-pipeline`.
 
+## Additional checks
+
+The scripts in `checks/` produce further numbers of the [results](docs/results.md):
+
+```bash
+python -m checks.bootstrap_rmse
+python -m checks.median_baselines
+python -m checks.measure_stages config/helpdesk.yaml 3
+```
+
+The first needs only the committed files in `artifacts/`, the second both logs and the third the log of the
+given configuration. The last argument of the third is the number of repetitions.
+
 ## Seed sensitivity
 
 After generating feature tables for both datasets, run `python -m src.sensitivity` to reproduce the [seed sensitivity analysis](docs/results.md#sensitivity-to-random-seeds).

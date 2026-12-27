@@ -13,7 +13,8 @@ from src.models import build_ridge_regressor, save_model
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATASET_CONFIG = PROJECT_ROOT / "tests" / "data" / "synthetic.yaml"
-# these tests are partially slop
+
+
 @pytest.fixture
 def prediction_cli_setup(tmp_path):
     log = load_dataset(DATASET_CONFIG)
@@ -138,10 +139,14 @@ def test_predicts_one_row_from_single_prefix_json(
 @pytest.mark.parametrize(
     ("content", "error"),
     [
-        ("{not valid json", "Error processing JSON input"),
+        ("{not valid json", "Could not read JSON input"),
         ('"not an event or prefix"', "JSON must contain"),
         ('{"events": []}', "JSON prefix must contain at least one event"),
         (json.dumps([event(), {"activity": "missing case ID"}]), "missing"),
+        (
+            json.dumps([event(), event(case_id=None, activity="review")]),
+            "missing a value in column 'case'",
+        ),
         (
             json.dumps([event(), event("different-case", "review")]),
             "one single prefix/case",
@@ -156,6 +161,7 @@ def test_predicts_one_row_from_single_prefix_json(
         "json-scalar",
         "empty-prefix",
         "missing-required-field",
+        "event-without-case-id",
         "multiple-cases",
         "invalid-timestamp",
     ],
@@ -171,6 +177,7 @@ def test_rejects_malformed_or_non_prefix_json(
 
     assert result.returncode == 0
     assert not (output_dir / "predictions.csv").exists()
+    assert error in result.stdout
 
 
 @pytest.mark.parametrize(
@@ -196,6 +203,7 @@ def test_rejects_malformed_csv(tmp_path, prediction_cli_setup, rows, error):
 
     assert result.returncode == 0
     assert not (output_dir / "predictions.csv").exists()
+    assert error in result.stdout
 
 
 def test_reports_empty_csv(tmp_path, prediction_cli_setup):

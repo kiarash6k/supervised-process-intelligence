@@ -118,6 +118,25 @@ def test_single_event_prefix():
     assert features["reassignment_count"] == 0
 
 
+@pytest.mark.parametrize("last_event, weekday, hour", [
+    ("2020-01-06 00:00", 0, 0),  # Monday, midnight
+    ("2020-01-09 06:45", 3, 6),  # Thursday, 6 o'clock
+    ("2020-01-12 23:00", 6, 23),  # Sunday, 23 o'clock
+])
+def test_weekday_and_hour_of_the_last_event_are_cyclic(last_event, weekday, hour):
+    """REQ-F21: sine and cosine of the weekday and the hour of the last event."""
+    events = [
+        {ACTIVITY: "Register", TIMESTAMP: pd.Timestamp("2020-01-01 15:00")},
+        {ACTIVITY: "Check", TIMESTAMP: pd.Timestamp(last_event)},
+    ]
+    features = extract_prefix_features(events, static_attributes=[])
+
+    assert features["weekday_sin"] == pytest.approx(np.sin(2 * np.pi * weekday / 7))
+    assert features["weekday_cos"] == pytest.approx(np.cos(2 * np.pi * weekday / 7))
+    assert features["hour_sin"] == pytest.approx(np.sin(2 * np.pi * hour / 24))
+    assert features["hour_cos"] == pytest.approx(np.cos(2 * np.pi * hour / 24))
+
+
 def test_changing_future_event_preserves_prefix_features():
     log = pd.DataFrame({
         CASE_ID: ["c1"] * 3,

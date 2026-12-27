@@ -1,0 +1,26 @@
+{
+  "dataset": "rabobank",
+  "repetitions": 1,
+  "peak_memory_mb": 2024,
+  "seconds": {
+    "whole pipeline": 237.401,
+    "loading and preprocessing": 0.5468,
+    "prefix generation": 71.6351,
+    "split": 0.0655,
+    "feature extraction": 1.8875,
+    "saving and reloading the features": 2.8337,
+    "training: mean": 0.0107,
+    "training: mean per last activity": 0.0287,
+    "training: Ridge": 1.1225,
+    "training: Random Forest": 164.5675,
+    "prediction of validation and test: mean": 0.0001,
+    "prediction of validation and test: mean per last activity": 0.0144,
+    "prediction of validation and test: Ridge": 0.1214,
+    "prediction of validation and test: Random Forest": 0.4572,
+    "one new case, model already loaded: mean": 0.0001,
+    "one new case, model already loaded: mean per last activity": 0.0002,
+    "one new case, model already loaded: Ridge": 0.0014,
+    "one new case, model already loaded: Random Forest": 0.0047,
+    "one new case, command line with Random Forest": 0.8163
+  }
+}

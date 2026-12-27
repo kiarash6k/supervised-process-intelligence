@@ -237,6 +237,23 @@ def test_validate_event_log_rejects_a_missing_column():
         validate_event_log(event_log, CONFIG)
 
 
+@pytest.mark.parametrize("column", ["case", "act"])
+@pytest.mark.parametrize("value", [None, "  "], ids=["empty", "blank"])
+def test_validate_event_log_rejects_an_event_without_case_or_activity(column, value):
+    event_log = pd.DataFrame(
+        {
+            "case": ["c1", "c1"],
+            "act": ["A", "B"],
+            "resource": ["r1", "r1"],
+            "time": ["2020-01-01 10:00:00", "2020-01-02 10:00:00"],
+        }
+    )
+    event_log.loc[1, column] = value
+
+    with pytest.raises(EventLogError, match=f"missing a value in column '{column}'"):
+        validate_event_log(event_log, CONFIG)
+
+
 def test_parse_timestamps_rejects_an_unparsable_timestamp():
     event_log = make_log(
         [("c1", "A", "2020-01-01 10:00:00"), ("c1", "B", "not a date")]

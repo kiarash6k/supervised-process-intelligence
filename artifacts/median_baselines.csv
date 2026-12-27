@@ -1,0 +1,31 @@
+log,set,model,mae,rmse
+helpdesk,validation,median,211.5130934937053,267.3107025459515
+helpdesk,validation,median per last activity,201.5655161808494,250.6392519774201
+helpdesk,validation,always zero,888.3432568040537,926.4604991707672
+helpdesk,test,median,290.95751819212535,344.53189463168553
+helpdesk,test length 2,median,262.3565217127608,315.0370517245175
+helpdesk,test length 5,median,415.03531045751635,437.026627772531
+helpdesk,test length 10,median,305.00930555555556,305.00930555555556
+helpdesk,test,median per last activity,266.8656776953206,307.08239351307344
+helpdesk,test length 2,median per last activity,257.41648249231764,308.26257156286084
+helpdesk,test length 5,median per last activity,359.8640185866013,379.21739486623835
+helpdesk,test length 10,median per last activity,304.4847222222222,304.4847222222222
+helpdesk,test,always zero,681.5620340136054,746.9517291734008
+helpdesk,test length 2,always zero,711.4679888403687,767.307448197437
+helpdesk,test length 5,always zero,437.8395302287582,469.55519487104533
+helpdesk,test length 10,always zero,535.5877777777778,535.5877777777778
+rabobank,validation,median,47.31215243281698,81.18669606693415
+rabobank,validation,median per last activity,48.66359385693786,77.70527383533911
+rabobank,validation,always zero,46.52713353203077,91.05931446302368
+rabobank,test,median,54.78012103359775,97.22477158434992
+rabobank,test length 2,median,46.88492820133823,86.48637376706243
+rabobank,test length 5,median,52.39544647292598,94.518449568223
+rabobank,test length 10,median,63.58239763205829,109.29721233050383
+rabobank,test,median per last activity,55.174075127244606,92.21216385016125
+rabobank,test length 2,median per last activity,50.24552841748915,82.88495417017356
+rabobank,test length 5,median per last activity,52.12412295771927,89.72213544609258
+rabobank,test length 10,median per last activity,63.029955646630235,101.6989992748032
+rabobank,test,always zero,54.87578939181832,107.56525212576497
+rabobank,test length 2,always zero,42.766511188989014,94.82893603146395
+rabobank,test length 5,always zero,51.24649714356682,104.25948921206884
+rabobank,test length 10,always zero,67.03483151183971,121.12385038807459
